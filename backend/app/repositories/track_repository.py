@@ -29,6 +29,21 @@ class TrackRepository:
     def get_library_or_none(self, library_id: int) -> Library | None:
         return self.db.get(Library, library_id)
 
+    def track_counts_by_library(self) -> dict[int, int]:
+        rows = self.db.execute(
+            select(Track.library_id, func.count()).group_by(Track.library_id)
+        ).all()
+        return {lib_id: n for lib_id, n in rows}
+
+    def delete_library(self, library_id: int) -> bool:
+        """Delete a library and (via cascade) its tracks/playlists. False if absent."""
+        library = self.db.get(Library, library_id)
+        if library is None:
+            return False
+        self.db.delete(library)
+        self.db.flush()
+        return True
+
     # ----- tracks ---------------------------------------------------------
     def add_tracks(self, tracks: list[Track]) -> None:
         self.db.add_all(tracks)

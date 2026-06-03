@@ -19,28 +19,22 @@ import { Deck } from "@/components/Deck";
 import { BrowserTable } from "@/components/BrowserTable";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
-import { ExportPanel } from "@/components/ExportPanel";
 
 const SLOTS = 4;
 const LIVE_POLL_MS = 2500;
 
+// The booth is a read-only mirror of your DJ software: decks are populated by
+// the live-sync layer (Serato history / simulator), not by hand. Queueing
+// happens in Serato; Camelot just reflects it and suggests what mixes next.
 export function PerformanceBooth({
   slots,
   tracks,
   libraryId,
-  onLoadDeck,
-  onAdd,
-  onRemoveDeck,
-  onClear,
   onSyncDecks,
 }: {
   slots: (Track | null)[];
   tracks: Track[];
   libraryId: number | null;
-  onLoadDeck: (index: number, track: Track) => void;
-  onAdd: (track: Track) => void;
-  onRemoveDeck: (index: number) => void;
-  onClear: () => void;
   onSyncDecks: (next: (Track | null)[]) => void;
 }) {
   const [intent, setIntent] = useState<Intent | "">("");
@@ -52,7 +46,7 @@ export function PerformanceBooth({
 
   // ----- live sync -----
   const [syncOn, setSyncOn] = useState(false);
-  const [sourceKind, setSourceKind] = useState<LiveSourceKind>("simulator");
+  const [sourceKind, setSourceKind] = useState<LiveSourceKind>("serato");
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveInfo, setLiveInfo] = useState<{
     source: string;
@@ -75,7 +69,6 @@ export function PerformanceBooth({
     });
     return idx;
   }, [slots]);
-  const primary = primaryIndex >= 0 ? slots[primaryIndex] : null;
 
   const deckKey = active.map((t) => t.id).join(",");
 
@@ -112,14 +105,6 @@ export function PerformanceBooth({
     refresh(ctrl.signal);
     return () => ctrl.abort();
   }, [refresh]);
-
-  const dropOnDeck = useCallback(
-    (index: number, id: number) => {
-      const t = tracks.find((x) => x.id === id);
-      if (t) onLoadDeck(index, t);
-    },
-    [tracks, onLoadDeck]
-  );
 
   // Live sync: start a backend session and poll deck state, mirroring it into
   // the booth's slots. A future Rekordbox/Serato bridge feeds the same endpoint.
@@ -212,9 +197,8 @@ export function PerformanceBooth({
           disabled={syncOn}
           onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
         >
-          <option value="simulator">Simulator (auto-DJ)</option>
           <option value="serato">Serato (live history)</option>
-          <option value="file">Now-playing file (bridge)</option>
+          <option value="simulator">Simulator (auto-DJ)</option>
         </select>
         {syncOn && liveInfo && (
           <span className="muted">
@@ -247,7 +231,7 @@ export function PerformanceBooth({
             </div>
           ) : (
             <div className="muted" style={{ marginTop: 2 }}>
-              Drag records onto the decks to build a live mix.
+              Go live to mirror what&apos;s playing in your DJ software.
             </div>
           )}
         </div>
@@ -260,11 +244,6 @@ export function PerformanceBooth({
           >
             {loading ? "Scoring…" : "Refresh"}
           </button>
-          {active.length > 0 && !syncOn && (
-            <button className="linkbtn" onClick={onClear}>
-              Clear all
-            </button>
-          )}
         </div>
       </div>
 
@@ -275,21 +254,12 @@ export function PerformanceBooth({
             index={i}
             track={slots[i] ?? null}
             primary={i === primaryIndex}
-            synced={syncOn}
+            synced
             liveStartedAt={liveMeta[i]?.startedAt ?? null}
             livePlaying={liveMeta[i]?.playing}
-            onRemove={() => onRemoveDeck(i)}
-            onDropId={(id) => dropOnDeck(i, id)}
           />
         ))}
       </div>
-
-      {active.length > 0 && recs.length > 0 && (
-        <ExportPanel
-          trackIds={[...active.map((t) => t.id), ...recs.map((r) => r.track.id)]}
-          defaultName={`Camelot Live - ${primary?.title ?? "set"}`}
-        />
-      )}
 
       {error && <p className="error">{error}</p>}
 
@@ -306,29 +276,18 @@ export function PerformanceBooth({
           </div>
 
           {active.length === 0 && (
-            <div className="empty">Load a deck to get live suggestions.</div>
+            <div className="empty">Go live to get next-track suggestions.</div>
           )}
           {active.length > 0 &&
             recs.map((item) => (
-              <RecommendationCard
-                key={item.track.id}
-                item={item}
-                cueLabel="Load ▸"
-                onCue={syncOn ? undefined : onAdd}
-                cueDisabled={active.length >= SLOTS}
-              />
+              <RecommendationCard key={item.track.id} item={item} />
             ))}
           {active.length > 0 && !loading && recs.length === 0 && !error && (
             <div className="empty">No other tracks to suggest.</div>
           )}
         </div>
 
-        <BrowserTable
-          tracks={tracks}
-          activeIds={activeIds}
-          onLoad={onAdd}
-          readOnly={syncOn}
-        />
+        <BrowserTable tracks={tracks} activeIds={activeIds} readOnly />
       </div>
     </div>
   );

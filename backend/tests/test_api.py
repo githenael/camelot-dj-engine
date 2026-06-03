@@ -69,3 +69,18 @@ class TestRecommendations:
 
     def test_recommend_missing_track(self, client):
         assert client.get("/api/v1/recommendations/999999").status_code == 404
+
+
+class TestLibraryManagement:
+    def test_list_with_counts(self, client, serato_csv):
+        lib = _import(client, serato_csv).json()["library"]["id"]
+        libs = client.get("/api/v1/libraries").json()
+        match = next(x for x in libs if x["id"] == lib)
+        assert match["track_count"] == 5
+
+    def test_delete_library_removes_tracks(self, client, serato_csv):
+        lib = _import(client, serato_csv).json()["library"]["id"]
+        assert client.delete(f"/api/v1/libraries/{lib}").status_code == 204
+        assert client.get("/api/v1/tracks").json() == []
+        # second delete is a 404
+        assert client.delete(f"/api/v1/libraries/{lib}").status_code == 404

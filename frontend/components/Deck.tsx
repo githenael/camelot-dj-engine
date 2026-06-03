@@ -34,8 +34,8 @@ export function Deck({
   synced?: boolean;
   liveStartedAt?: number | null;
   livePlaying?: boolean;
-  onRemove: () => void;
-  onDropId: (id: number) => void;
+  onRemove?: () => void;
+  onDropId?: (id: number) => void;
 }) {
   const [over, setOver] = useState(false);
   const [localPlaying, setLocalPlaying] = useState(true);
@@ -63,7 +63,7 @@ export function Deck({
     setOver(false);
     const raw = e.dataTransfer.getData(DRAG_TYPE);
     const id = Number(raw);
-    if (raw && !Number.isNaN(id)) onDropId(id);
+    if (raw && !Number.isNaN(id)) onDropId?.(id);
   }
 
   return (

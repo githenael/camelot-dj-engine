@@ -2,6 +2,7 @@ import type {
   ExportFormat,
   ImportSummary,
   Intent,
+  Library,
   LiveStateResponse,
   MixRecommendationResponse,
   MixStateRequest,
@@ -41,6 +42,19 @@ export async function importLibrary(
     body: form,
   });
   return handle<ImportSummary>(res);
+}
+
+export async function listLibraries(): Promise<Library[]> {
+  return handle<Library[]>(await fetch(`${API_URL}/api/v1/libraries`));
+}
+
+export async function deleteLibrary(id: number): Promise<void> {
+  const res = await fetch(`${API_URL}/api/v1/libraries/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok && res.status !== 204) {
+    throw new Error(`Could not delete library (${res.status}).`);
+  }
 }
 
 export async function listTracks(search?: string): Promise<Track[]> {

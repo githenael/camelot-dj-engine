@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import type { Track } from "@/lib/types";
 import { camelotColor } from "@/lib/camelot";
-import { Waveform } from "@/components/Waveform";
 import { DRAG_TYPE } from "@/components/Deck";
 
 function fmtTime(s: number | null): string {
@@ -23,7 +22,7 @@ export function BrowserTable({
 }: {
   tracks: Track[];
   activeIds: Set<number>;
-  onLoad: (t: Track) => void;
+  onLoad?: (t: Track) => void;
   readOnly?: boolean;
 }) {
   const [q, setQ] = useState("");
@@ -57,7 +56,6 @@ export function BrowserTable({
               <th className="c-num">#</th>
               <th className="c-key">Key</th>
               <th className="c-bpm">BPM</th>
-              <th className="c-wave">Preview</th>
               <th>Title</th>
               <th>Artist</th>
               <th className="c-energy">Energy</th>
@@ -76,7 +74,7 @@ export function BrowserTable({
                     ? undefined
                     : (e) => e.dataTransfer.setData(DRAG_TYPE, String(t.id))
                 }
-                onDoubleClick={readOnly ? undefined : () => onLoad(t)}
+                onDoubleClick={readOnly ? undefined : () => onLoad?.(t)}
               >
                 <td className="c-num">{i + 1}</td>
                 <td className="c-key">
@@ -87,9 +85,6 @@ export function BrowserTable({
                   {t.camelot ?? "—"}
                 </td>
                 <td className="c-bpm">{t.bpm ? Math.round(t.bpm) : "—"}</td>
-                <td className="c-wave">
-                  <Waveform seed={t.id} bars={28} className="wave-mini" />
-                </td>
                 <td className="cell-title">{t.title}</td>
                 <td className="cell-dim">{t.artist ?? "—"}</td>
                 <td className="c-energy">{t.energy ? `E${t.energy}` : "—"}</td>
@@ -98,7 +93,7 @@ export function BrowserTable({
                   <td className="c-load">
                     <button
                       className="load-btn"
-                      onClick={() => onLoad(t)}
+                      onClick={() => onLoad?.(t)}
                       aria-label={`Load ${t.title} to a deck`}
                       title="Load to next free deck"
                     >

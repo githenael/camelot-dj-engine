@@ -14,6 +14,10 @@ Understand a DJ's collection.
 - [x] BPM, key (Camelot), genre captured; playlists/crates parsed
 - [~] Library browser (track list + search exists; richer browser later)
 - [x] Metadata/ingestion service
+- [x] Library management: list libraries with track counts + delete (`DELETE
+  /api/v1/libraries/{id}`, cascades) to clean up duplicate/stale imports
+- [x] Availability filtering: hide tracks whose file is missing (unplugged USB /
+  deleted / stale XML), normalizing `file://` URIs (`core/availability.py`)
 
 ## Phase 2 - Recommendation Engine  [x]
 - [x] BPM, harmonic (Camelot), genre, energy scoring
@@ -27,6 +31,8 @@ Generate full set journeys (start/end genre, duration, energy curve).
 - [x] Energy curve modeling: build / peak / wave / cooldown / steady
 - [x] Suggested sequence + per-step transitions + reasons + flow score
 - [x] API `POST /api/v1/sets/plan`; UI "Set planner" tab with energy chart + export
+- [x] "Vibe" presets (genre→BPM band: afrobeats 80-99, amapiano 110-120, ...)
+  + editable Min/Max BPM range constrain the candidate pool
 - [ ] Alternate paths (beam exposes them internally; not surfaced yet)
 - [ ] Per-curve / per-section weighting tuning
 

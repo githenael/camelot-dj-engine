@@ -1,7 +1,7 @@
 """Track + library listing endpoints."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -14,7 +14,22 @@ router = APIRouter(tags=["tracks"])
 @router.get("/libraries", response_model=list[LibraryOut])
 def list_libraries(db: Session = Depends(get_db)) -> list[LibraryOut]:
     repo = TrackRepository(db)
-    return [LibraryOut.model_validate(lib) for lib in repo.list_libraries()]
+    counts = repo.track_counts_by_library()
+    out = []
+    for lib in repo.list_libraries():
+        dto = LibraryOut.model_validate(lib)
+        dto.track_count = counts.get(lib.id, 0)
+        out.append(dto)
+    return out
+
+
+@router.delete("/libraries/{library_id}", status_code=204)
+def delete_library(library_id: int, db: Session = Depends(get_db)) -> Response:
+    repo = TrackRepository(db)
+    if not repo.delete_library(library_id):
+        raise HTTPException(status_code=404, detail="Library not found.")
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/tracks", response_model=list[TrackOut])

@@ -3,6 +3,23 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-06-03 - Trim to a Serato-first workflow + hide missing files
+- Decision: Hide tracks whose audio file no longer resolves on disk (unplugged
+  USB, deleted, stale XML entries) from the picker, browser, and recommendation/
+  planner pools. `core/availability.py` normalizes rekordbox `file://` URIs and
+  Serato absolute paths with a 30s TTL cache; tracks with no path stay visible.
+- Decision: Set planner is driven by a "vibe" preset (genre→BPM band) + editable
+  Min/Max BPM rather than start/end genre selects — library genre tags are too
+  sparse/unreliable, tempo is the dependable lever.
+- Decision: The Live booth is a **pure read-only mirror**. Removed manual
+  deck-building (drag-to-deck, browser load, eject, clear-all), the booth export
+  panel, and the speculative "now-playing file" source from the UI (kept in the
+  backend). You queue in Serato; Camelot reflects + suggests.
+- Decision: Removed decorative per-row waveforms from the collection browser
+  (kept the deck waveforms). Added library management (list + delete) so
+  duplicate/stale imports can be cleaned up.
+- Status: adopted.
+
 ## 2026-06-03 - Live mode: read-only when synced + countdown; no played BPM
 - Decision: When Live-sync is active the decks are driven by the source (Serato),
   so all manual queueing is removed — recommendation "Load" buttons, browser

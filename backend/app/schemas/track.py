@@ -42,6 +42,7 @@ class LibraryOut(BaseModel):
     name: str
     source: str
     created_at: datetime
+    track_count: int = 0
 
 
 class ImportSummary(BaseModel):

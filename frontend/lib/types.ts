@@ -28,6 +28,7 @@ export interface Library {
   name: string;
   source: string;
   created_at: string;
+  track_count: number;
 }
 
 export interface ImportSummary {

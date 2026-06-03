@@ -14,15 +14,26 @@ def _import(client, serato_csv):
     )
 
 
+# A volume name that is virtually guaranteed never to be mounted.
+_UNMOUNTED = "/Volumes/CamelotTestNoSuchVolume123/track.mp3"
+
+
 class TestAvailability:
     def test_no_path_is_available(self):
         clear_cache()
         assert is_available(None) is True
         assert is_available("") is True
 
-    def test_missing_path_unavailable(self):
+    def test_unmounted_external_volume_is_available(self):
+        # Drive is unplugged: we can't confirm the file is gone, so keep it.
         clear_cache()
-        assert is_available("/Volumes/NopeUSB/missing-track.mp3") is False
+        assert is_available(_UNMOUNTED) is True
+
+    def test_missing_on_boot_volume_unavailable(self, tmp_path):
+        # A non-existent file on the (mounted) boot volume is positively missing.
+        clear_cache()
+        gone = tmp_path / "gone.mp3"
+        assert is_available(str(gone)) is False
 
     def test_existing_path_available(self, tmp_path):
         clear_cache()
@@ -30,15 +41,30 @@ class TestAvailability:
         f.write_bytes(b"x")
         assert is_available(str(f)) is True
 
-    def test_trackout_available_flag(self):
+    def test_file_uri_normalization(self, tmp_path):
+        # file://localhost/... rekordbox URIs normalize via _to_fs_path.
+        clear_cache()
+        f = tmp_path / "track.mp3"
+        f.write_bytes(b"x")
+        assert is_available(f"file://localhost{f}") is True
+        assert is_available("file://localhost" + _UNMOUNTED) is True
+
+    def test_trackout_available_flag(self, tmp_path):
         clear_cache()
         present = TrackOut.model_validate(
             Track(id=1, library_id=1, title="A", file_path=None)
         )
+        # Unplugged external drive: kept (available).
+        unplugged = TrackOut.model_validate(
+            Track(id=2, library_id=1, title="B", file_path=_UNMOUNTED)
+        )
+        # Genuinely missing on a mounted volume: hidden.
         missing = TrackOut.model_validate(
-            Track(id=2, library_id=1, title="B", file_path="/Volumes/Gone/x.mp3")
+            Track(id=3, library_id=1, title="C",
+                  file_path=str(tmp_path / "gone.mp3"))
         )
         assert present.available is True
+        assert unplugged.available is True
         assert missing.available is False
         # file_path is never serialized back out
         assert "file_path" not in present.model_dump()

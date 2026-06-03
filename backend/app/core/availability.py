@@ -1,14 +1,20 @@
-"""Track availability: is the underlying audio file actually present on disk?
+"""Track availability: can we *positively confirm* the audio file is gone?
 
-Serato/Rekordbox libraries keep entries for files that may live on an
-unplugged USB drive or that have been deleted. Those tracks should not be
-suggested (you can't play what you don't have). This module answers "does this
-path resolve right now?" with a short TTL cache so repeated checks (live
-polling, large lists) stay cheap while still reflecting a drive being plugged
-back in within a few seconds.
+Serato/Rekordbox libraries keep entries for files that may live on an unplugged
+USB/Thunderbolt drive or that have been deleted. We only want to hide tracks we
+can prove are missing — not tracks that merely live on a drive that happens to
+be unplugged right now (the user plugs it back in when they play).
 
-A track with *no* path is treated as available: we simply can't prove otherwise
-(e.g. streaming/reference entries), so we don't hide it.
+The rule: a track is UNAVAILABLE only when its file resolves to a path on a
+volume that is currently mounted, yet the file itself does not exist. If the
+file is on an external volume (``/Volumes/<Name>/...``) and that volume is not
+currently mounted (the ``/Volumes/<Name>`` directory is absent), we treat the
+track as AVAILABLE — the drive is just unplugged. The macOS boot volume is
+``/`` (paths not under ``/Volumes/...``); genuinely-missing files there are
+still hidden. A track with *no* path is always available.
+
+A short TTL cache keeps repeated checks (live polling, large lists) cheap while
+still reflecting a drive being plugged back in within a few seconds.
 """
 from __future__ import annotations
 
@@ -44,13 +50,39 @@ def _exists(path: str) -> bool:
     return ok
 
 
+def _on_unmounted_external_volume(fs_path: str) -> bool:
+    """True when ``fs_path`` lives on a ``/Volumes/<Name>`` that isn't mounted.
+
+    External drives mount under ``/Volumes/<Name>``; when the drive is unplugged
+    that directory disappears. We can't confirm the file is gone in that case —
+    the whole volume is simply absent — so the track should be kept.
+    """
+    prefix = "/Volumes/"
+    if not fs_path.startswith(prefix):
+        return False
+    rest = fs_path[len(prefix):]
+    name = rest.split("/", 1)[0]
+    if not name:
+        return False
+    return not _exists(f"{prefix}{name}")
+
+
 def is_available(file_path: str | None) -> bool:
-    """True unless the track has a file path that does not resolve on disk."""
+    """True unless we can positively confirm the file is missing.
+
+    Missing means: the file does not exist, *and* it does not sit on an external
+    volume that is currently unmounted. Tracks with no path stay available.
+    """
     if not file_path:
         return True
-    return _exists(file_path)
+    if _exists(file_path):
+        return True
+    fs = _to_fs_path(file_path)
+    if _on_unmounted_external_volume(fs):
+        return True
+    return False
 
 
 def clear_cache() -> None:
-    """Drop the existence cache (used by tests)."""
+    """Drop the existence/mount cache (used by tests)."""
     _cache.clear()

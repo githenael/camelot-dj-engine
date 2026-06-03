@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getRecommendations, listTracks } from "@/lib/api";
 import type { Intent, RecommendationItem, Track } from "@/lib/types";
 import { ImportPanel } from "@/components/ImportPanel";
+import { LibraryManager } from "@/components/LibraryManager";
 import { TrackPicker } from "@/components/TrackPicker";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
@@ -24,42 +25,10 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [hiddenCount, setHiddenCount] = useState(0);
 
-  // Live-mode mix state: fixed deck slots (null = empty). A future Rekordbox /
-  // Serato sync layer can populate these slots from "what's playing live".
+  // Live-mode deck slots (null = empty). The booth is a read-only mirror: the
+  // live-sync layer populates these from "what's playing" in your DJ software.
   const [slots, setSlots] = useState<(Track | null)[]>(() =>
     Array(MAX_DECKS).fill(null)
-  );
-
-  // Load a track into a specific deck (drag-to-deck / drop). De-dupes across
-  // decks so a track only sits on one deck at a time.
-  const loadDeck = useCallback((index: number, t: Track) => {
-    setSlots((s) => {
-      const next = s.map((x) => (x && x.id === t.id ? null : x));
-      next[index] = t;
-      return next;
-    });
-  }, []);
-
-  // Load into the first free deck (browser ▸ / "Load" on a suggestion). If all
-  // decks are full, replaces the primary (last) deck.
-  const addDeck = useCallback((t: Track) => {
-    setSlots((s) => {
-      if (s.some((x) => x?.id === t.id)) return s;
-      const free = s.findIndex((x) => x === null);
-      const next = [...s];
-      next[free === -1 ? MAX_DECKS - 1 : free] = t;
-      return next;
-    });
-  }, []);
-
-  const removeDeck = useCallback(
-    (index: number) =>
-      setSlots((s) => s.map((x, i) => (i === index ? null : x))),
-    []
-  );
-  const clearDecks = useCallback(
-    () => setSlots(Array(MAX_DECKS).fill(null)),
-    []
   );
 
   // Live sync mirrors "what's playing" wholesale into the deck slots.
@@ -158,16 +127,13 @@ export default function Home() {
           slots={slots}
           tracks={tracks}
           libraryId={tracks[0]?.library_id ?? null}
-          onLoadDeck={loadDeck}
-          onAdd={addDeck}
-          onRemoveDeck={removeDeck}
-          onClear={clearDecks}
           onSyncDecks={syncDecks}
         />
       ) : (
       <div className="grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <ImportPanel onImported={refreshTracks} />
+          <LibraryManager onChanged={refreshTracks} />
           {mode === "library" && (
             <TrackPicker
               tracks={tracks}
