@@ -122,7 +122,13 @@ class LiveSessionService:
             return LiveState(active=False)
 
         snapshot = session.source.poll()
-        tracks = self.repo.list_tracks(library_id=session.library_id, limit=2000)
+        # The simulator reports library track_ids directly, so scope to its
+        # library. External sources (serato/file) report arbitrary tracks, so
+        # match across every imported library for the best hit rate.
+        if session.source_kind == "simulator":
+            tracks = self.repo.list_tracks(library_id=session.library_id, limit=5000)
+        else:
+            tracks = self.repo.list_tracks(limit=50000)
         matcher = TrackMatcher(tracks)
         decks = [
             ResolvedDeck(signal=sig, track=matcher.match(sig)) for sig in snapshot.decks
