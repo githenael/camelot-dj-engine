@@ -1,88 +1,105 @@
-# System Architecture
+# Architecture
 
-## 1. High-level overview
+> Living document. Update this whenever system design changes.
+
+## 1. Product framing
+
+Camelot is an **AI copilot for live DJ performance**, not just a track
+recommender. The core abstraction the system is converging on is:
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                        Browser (DJ)                            │
-│   Next.js + React + TypeScript                                 │
-│   - Import panel (upload CSV/XML)                              │
-│   - "Now playing" track picker                                 │
-│   - Recommendation list (score + explanation)                 │
-└───────────────────────────────┬──────────────────────────────┘
-                                 │ HTTPS / JSON (REST)
-                                 ▼
-┌──────────────────────────────────────────────────────────────┐
-│                     FastAPI backend                            │
-│                                                                │
-│   API layer        app/api/v1/endpoints/*                      │
-│      │   (HTTP, validation, dependency injection)              │
-│      ▼                                                         │
-│   Service layer    app/services/*                              │
-│      │   ingestion, parsers, recommendation engine            │
-│      ▼                                                         │
-│   Repository layer app/repositories/*                          │
-│      │   (data access, query composition)                     │
-│      ▼                                                         │
-│   Persistence      app/models/* (SQLAlchemy ORM)              │
-└───────────────────────────────┬──────────────────────────────┘
-                                 │ SQL
-                                 ▼
-┌──────────────────────────────────────────────────────────────┐
-│                       PostgreSQL                               │
-│   libraries, tracks, playlists, playlist_tracks                │
-└──────────────────────────────────────────────────────────────┘
+MixState -> Recommendation
 ```
 
-## 2. Clean architecture layering
+A single "currently playing" track is just the degenerate case of a `MixState`
+with one active track. Everything (set planning, live assistant, personalization)
+operates against `MixState` so the same engine serves 1–4 active decks, intent,
+and set progression.
 
-The backend follows a dependency rule: **outer layers depend on inner layers,
-never the reverse.** Domain/business logic does not know about FastAPI or SQL.
+## 2. High-level layout
 
-| Layer            | Package                 | Responsibility                                          | Depends on        |
-| ---------------- | ----------------------- | ------------------------------------------------------- | ----------------- |
-| **API**          | `app/api`               | HTTP routing, request/response (de)serialization, auth  | services, schemas |
-| **Schemas (DTO)**| `app/schemas`           | Pydantic request/response contracts                     | —                 |
-| **Services**     | `app/services`          | Use-cases: parsing, ingestion, recommendation scoring   | repositories, core|
-| **Core/domain**  | `app/core`              | Pure music-theory logic (Camelot wheel, scoring math)   | — (no I/O)        |
-| **Repositories** | `app/repositories`      | Data access; the only place that builds queries         | models, db        |
-| **Models**       | `app/models`            | SQLAlchemy ORM mappings                                 | db                |
-| **Infra**        | `app/db`, `app/core/config` | Engine/session, settings                            | —                 |
+```mermaid
+flowchart TD
+  UI["Next.js UI (App Router, TS)"] -->|REST /api/v1| API["FastAPI api/v1"]
+  API --> ING["IngestionService"]
+  API --> REC["RecommendationService"]
+  API --> EXP["ExportService"]
 
-Key consequence: the recommendation engine in `app/core/recommendation` is
-**pure functions over plain dataclasses**, so it is trivially unit-testable
-without a database or web server.
+  ING --> PAR["parsers: rekordbox (xml), serato (csv + binary)"]
+  PAR --> SF["core/serato_format (pure tag codec)"]
+  ING --> SLIB["serato_library (folder reader)"]
 
-## 3. Request flow examples
+  REC --> ENG["core/recommendation (pure engine)"]
+  ENG --> MT["core/music_theory (Camelot)"]
+  ENG --> MIX["MixState + scorers + intent"]
 
-### Import a library
-1. `POST /api/v1/imports` with a multipart file + `source` (`rekordbox`/`serato`).
-2. `imports` endpoint streams the file to the `IngestionService`.
-3. `IngestionService` picks a parser (`RekordboxParser` / `SeratoParser`) by
-   sniffing the format, yields `ParsedTrack` domain objects.
-4. Parsed tracks are normalized (key → Camelot, BPM float, energy proxy) and
-   persisted in bulk via `TrackRepository`.
-5. Endpoint returns an import summary (counts, skipped rows, warnings).
+  EXP --> RX["export/rekordbox_xml"]
+  EXP --> SC["export/serato_crate"]
+  SC --> SF
 
-### Get recommendations
-1. `GET /api/v1/recommendations/{track_id}?limit=5`.
-2. Endpoint loads the seed track + candidate pool via `TrackRepository`.
-3. `RecommendationService` converts ORM rows to domain `TrackFeatures`.
-4. `app/core/recommendation.recommend()` scores every candidate and returns the
-   top N with component breakdowns + explanations.
-5. Endpoint serializes to `RecommendationResponse`.
+  ING --> REPO["repositories"] --> DB[("SQLite local-first / Postgres")]
+  REC --> REPO
+  EXP --> REPO
+```
 
-## 4. Why these boundaries
+## 3. Clean-architecture layering
 
-- **Testability** — pure scoring core has no I/O; parsers are tested on fixtures.
-- **Swappability** — add a new library format by adding a parser; add a new
-  scoring signal by adding a component function. No API or DB changes required.
-- **Production readiness** — clear seams for caching, async workers (large
-  imports), and auth/multi-user later.
+Dependency rule: outer layers depend on inner layers, never the reverse. The
+domain (`core/*`) has **no I/O** and is fully unit-testable.
 
-## 5. Cross-cutting concerns
+| Layer | Package | Responsibility | Depends on |
+| --- | --- | --- | --- |
+| API | `app/api` | HTTP routing, (de)serialization, DI | services, schemas |
+| Schemas (DTO) | `app/schemas` | Pydantic request/response contracts | — |
+| Services | `app/services` | Use-cases: ingestion, recommendation, export | repositories, core |
+| Core / domain | `app/core` | Music theory, recommendation engine, MixState, Serato codec | — (pure) |
+| Repositories | `app/repositories` | Data access / query composition | models, db |
+| Models | `app/models` | SQLAlchemy ORM | db |
+| Infra | `app/db`, `app/core/config` | Engine/session, settings | — |
 
-- **Config** via `pydantic-settings` (`app/core/config.py`), 12-factor env vars.
-- **Errors** mapped to HTTP problem responses in the API layer.
-- **Sessions** are per-request (`get_db` dependency), committed by the service.
-- **CORS** configured for the Next.js origin.
+## 4. Backend modules (current)
+
+- `core/music_theory.py` — key string -> Camelot normalization.
+- `core/recommendation/` — pure engine package:
+  - `features.py` (`TrackFeatures`, `ScoreBreakdown`, `Recommendation`),
+    `weights.py`, `params.py` (`ScoringParams`), `intent.py` (`Intent` profiles),
+    `scorers/{bpm,harmonic,energy,genre}.py`, `engine.py`
+    (`recommend`, `score_candidate`), and `mixstate.py`
+    (`MixState`, `ActiveTrack`, `recommend_for_mix`).
+- `core/serato_format.py` — pure tag codec for Serato binary files.
+- `services/parsers/` — `RekordboxParser` (XML), `SeratoParser` (CSV + binary),
+  `serato_binary.py` (database V2 + crate read/write), `base.py` (`ParsedTrack`).
+- `services/serato_library.py` — read a local `_Serato_` folder (db + crates).
+- `services/ingestion.py` — parse + persist (upload or local path).
+- `services/recommendation_service.py` — DB <-> engine bridge.
+- `services/export/` — Rekordbox XML + Serato crate writers + `ExportService`.
+- `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`.
+
+## 5. Data model
+
+See [`database-schema.md`](database-schema.md). Entities: `libraries`,
+`tracks` (raw + normalized metadata incl. `camelot`, `energy`, `comment`),
+`playlists`, `playlist_tracks` (ordered).
+
+## 6. Recommendation model
+
+See [`recommendation-algorithm.md`](recommendation-algorithm.md). Weighted sum of
+four pure scorers (harmonic, BPM, energy, genre), reshaped by `ScoringParams`
+and `Intent` profiles, producing a 0–100 confidence plus ranked reasons.
+
+`MixState` derives a synthetic **anchor** `TrackFeatures` from the active tracks
+(BPM mean / primary key & energy, with optional target overrides), excludes
+active-deck tracks from candidates, then reuses the same scorers.
+
+## 7. Local-first & integrations
+
+See [`local-first-and-integrations.md`](local-first-and-integrations.md). SQLite
+under `~/.camelot` by default; metadata only (never audio). Rekordbox via XML
+interchange; Serato via binary `database V2` + `.crate` read/write. Packaging
+target: local web server now, Tauri + PyInstaller sidecar later.
+
+## 8. Testing
+
+`pytest` over an in-memory SQLite db; pure-core scorers tested directly; parsers
+tested against committed fixtures (XML, CSV, synthetic Serato binary). CI runs
+ruff + pytest (backend) and `next build` (frontend).

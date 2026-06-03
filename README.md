@@ -62,11 +62,18 @@ pytest          # runs against an in-memory SQLite db, no Postgres needed
 
 ## Documentation
 
-- [`docs/architecture.md`](docs/architecture.md) — system architecture & clean-architecture layering
+Project memory (kept in lockstep with the code):
+
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — phased roadmap + live progress
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system architecture & clean-architecture layering
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — decision log
+- [`docs/BACKLOG.md`](docs/BACKLOG.md) — future ideas / unscheduled tasks
+
+Reference docs:
+
 - [`docs/database-schema.md`](docs/database-schema.md) — schema design
 - [`docs/recommendation-algorithm.md`](docs/recommendation-algorithm.md) — scoring model
 - [`docs/local-first-and-integrations.md`](docs/local-first-and-integrations.md) — local-first storage, Rekordbox/Serato import+export, packaging
-- [`docs/roadmap.md`](docs/roadmap.md) — implementation tasks ordered by difficulty
 
 ## Project layout
 

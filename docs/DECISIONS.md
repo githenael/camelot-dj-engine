@@ -1,0 +1,57 @@
+# Decision Log
+
+> Append-only record of meaningful architectural/product decisions.
+> Newest first. Format: date - decision - rationale - status.
+
+## 2026-06-03 - Introduce `MixState` as the recommendation input (Phase 4 before Phase 3)
+- Decision: Make `MixState -> Recommendation` the core abstraction now, ahead of
+  Set Planning, by adding a `MixState`/`ActiveTrack` model and a
+  `recommend_for_mix()` engine entry point. The existing single-track
+  `recommend(seed, ...)` remains as the one-active-track case.
+- Rationale: The product vision names `MixState` the core abstraction; Set
+  Planning (Phase 3) and the Live Assistant (Phase 5) both build on it. Building
+  Set Planning first on the Track->Recommendation model would create rework.
+  Engineering priority #1 is correct architecture.
+- Status: in progress. Backwards compatible / additive (existing API + tests
+  unchanged).
+
+## 2026-06-03 - Project-memory docs are canonical and uppercase
+- Decision: Maintain `ROADMAP.md`, `ARCHITECTURE.md`, `DECISIONS.md`,
+  `BACKLOG.md` under `docs/`. Consolidated the former lowercase `roadmap.md` /
+  `architecture.md` into these (the filesystem is case-insensitive).
+- Rationale: Keep documentation in lockstep with implementation per directive.
+- Status: adopted.
+
+## 2026-06-03 - Recommendation engine split into a package with intent
+- Decision: `core/recommendation.py` -> `core/recommendation/` package
+  (per-signal scorers, `ScoringParams`, `Weights`, `Intent` profiles, engine).
+- Rationale: testability, configurability, and room for new signals without
+  touching the API or DB. Public import path preserved.
+- Status: adopted (commit `bb3bfc9`).
+
+## 2026-06-03 - Serato handled as native binary, not just CSV
+- Decision: Parse Serato's `database V2` (metadata catalog) and `.crate` (path
+  lists) via a pure tag codec; join crates to the database by file path; write
+  `.crate` files for export.
+- Rationale: Real Serato libraries are binary; CSV is a lossy manual export.
+- Status: adopted (commit `c2a5468`).
+
+## 2026-06-03 - Exports use standard interchange files
+- Decision: Rekordbox export = importable `DJ_PLAYLISTS` XML; Serato export =
+  drop-in `.crate`.
+- Rationale: Neither vendor exposes a sanctioned write API; these are the
+  reliable round-trip paths.
+- Status: adopted (commit `550facd`). Limitation documented.
+
+## 2026-06-03 - Local-first storage, metadata only
+- Decision: Default to SQLite under `~/.camelot`; never read or upload audio.
+  Add a path-based local import endpoint for on-machine use.
+- Rationale: Portability and privacy for a DJ's library.
+- Status: adopted (commit `8ec13ea`).
+
+## 2026-06-03 - Packaging: local web server now, Tauri later
+- Decision: Ship as a local web server for now; target Tauri + PyInstaller
+  sidecar for desktop packaging rather than Electron.
+- Rationale: Lighter footprint; the Python backend makes immediate bundling
+  costly. Clean layering keeps the path open.
+- Status: adopted (planned).

@@ -1,59 +1,74 @@
-# Implementation Roadmap
+# Roadmap
 
-Tasks ordered by difficulty / dependency. The ✅ items are delivered in the MVP
-starter code in this repository; the rest are the path to production.
+> Living document. Update progress here on every meaningful change.
+> Legend: [x] done · [~] partial / in progress · [ ] not started
 
-## Phase 0 — Project setup ✅ (easy)
-1. ✅ Repo scaffold, `.gitignore`, README.
-2. ✅ docker-compose with Postgres + backend + frontend.
-3. ✅ Backend `requirements.txt`, settings via env vars.
-4. ✅ Frontend Next.js + TypeScript app shell.
+Core abstraction the roadmap drives toward: **`MixState -> Recommendation`**.
 
-## Phase 1 — Domain core ✅ (easy → medium)
-5. ✅ Music theory module: key → Camelot normalization (handles `Am`, `8A`,
-   `F#min`, `Abm`, etc.).
-6. ✅ Pure recommendation engine (BPM, harmonic, energy, genre) over dataclasses.
-7. ✅ Unit tests for music theory + scoring (no DB needed).
+## Phase 1 - Library Intelligence  [x]
+Understand a DJ's collection.
+- [x] Import Rekordbox libraries (XML)
+- [x] Import Serato libraries (CSV + native `database V2` / `.crate`)
+- [x] Normalize metadata into a unified track model
+- [x] Store tracks (libraries / tracks / playlists / playlist_tracks)
+- [x] BPM, key (Camelot), genre captured; playlists/crates parsed
+- [~] Library browser (track list + search exists; richer browser later)
+- [x] Metadata/ingestion service
 
-## Phase 2 — Persistence ✅ (medium)
-8. ✅ SQLAlchemy models: `libraries`, `tracks`, `playlists`, `playlist_tracks`.
-9. ✅ DB session/dependency wiring; `create_all` bootstrap.
-10. ✅ `TrackRepository` (CRUD, candidate pool query, idempotent upsert).
-11. ⏳ Replace `create_all` with **Alembic** migrations.
+## Phase 2 - Recommendation Engine  [x]
+- [x] BPM, harmonic (Camelot), genre, energy scoring
+- [x] Ranked recommendations + numeric scores
+- [x] Human-readable explanations
+- [x] Configurable weights + `ScoringParams` + `Intent` profiles
 
-## Phase 3 — Ingestion ✅ (medium)
-12. ✅ Parser interface + `RekordboxParser` (XML) and `SeratoParser` (CSV).
-13. ✅ Format sniffing + normalization (key→Camelot, energy proxy).
-14. ✅ `IngestionService` with import summary (counts, skipped, warnings).
-15. ⏳ Streaming/async ingestion for very large libraries (background worker).
+## Phase 3 - Set Planning  [ ]
+Generate full set journeys (start/end genre, duration, energy curve).
+- [ ] Set planner service (beam/greedy search over MixState transitions)
+- [ ] Energy curve modeling
+- [ ] Suggested sequence + transitions + alternates
 
-## Phase 4 — API ✅ (medium)
-16. ✅ `POST /api/v1/imports` (multipart upload).
-17. ✅ `GET /api/v1/tracks` (list/search/filter), `GET /api/v1/tracks/{id}`.
-18. ✅ `GET /api/v1/recommendations/{track_id}` with weight overrides.
-19. ✅ CORS, error handling, OpenAPI docs.
+## Phase 4 - Live Mix State  [~]  <-- CURRENT MILESTONE
+Represent what is happening live and make it the recommendation input.
+- [~] `MixState` model (activeTracks, bpm, key, genres, energy, timestamp, timeInSet)
+- [~] Support 1-4 active tracks
+- [~] Recommendation refactor: recommend against `MixState`
+- [ ] Persisted/session MixState (later; in-memory request model first)
 
-## Phase 5 — Frontend ✅ (medium)
-20. ✅ Import panel (upload + source select).
-21. ✅ Track picker with search.
-22. ✅ Recommendation list with confidence + explanation cards.
-23. ⏳ Now-playing "deck" UI, drag-to-queue, waveform stub.
+## Phase 5 - Live DJ Assistant  [ ]
+- [ ] Side-panel live recommendation UI
+- [ ] Current-state display + live refresh
+- [ ] Explanations in the live panel
 
-## Phase 6 — Quality & hardening (medium → hard)
-24. ⏳ Integration tests (API against ephemeral Postgres via testcontainers).
-25. ⏳ Frontend tests (React Testing Library + Playwright e2e).
-26. ⏳ CI pipeline (lint, type-check, test, build images).
-27. ⏳ Structured logging + request tracing.
+## Phase 6 - Rekordbox Integration  [~]
+- [x] XML import
+- [x] Playlist export (DJ_PLAYLISTS XML)
+- [ ] Track history / session ingestion
+- [ ] Session awareness
 
-## Phase 7 — Advanced intelligence (hard)
-28. ⏳ Feedback loop: log accept/reject, learn personalized weights.
-29. ⏳ Audio-analysis ingestion (extract BPM/key/energy from files directly).
-30. ⏳ Multi-track set planning (beam search over a whole DJ set, not just next-1).
-31. ⏳ Vocal-clash & phrase-aware transition scoring.
+## Phase 7 - Serato Integration  [~]
+- [x] Crate + `database V2` import
+- [x] Crate export
+- [ ] Session history ingestion
+- [ ] Deck awareness
 
-## Phase 8 — Productionization (hard)
-32. ⏳ AuthN/AuthZ + multi-user libraries.
-33. ⏳ Object storage for uploads, rate limiting, observability.
-34. ⏳ Deploy (managed Postgres, container platform), IaC.
+## Phase 8 - Real-Time Deck Awareness  [ ]
+- [ ] Detect active tracks / deck state
+- [ ] Maintain MixState automatically (session monitoring; audio fallback)
 
-Legend: ✅ in MVP starter · ⏳ planned
+## Phase 9 - Personalization  [ ]
+- [ ] Track transition history, favorites, energy preferences
+- [ ] Rerank recommendations from historical behavior
+
+## Phase 10 - Community Intelligence  [ ]
+- [ ] (Deferred until earlier phases complete) graph/embedding mix learning
+
+---
+
+## Status summary
+- Foundations (Phases 1, 2) complete; Rekordbox/Serato import+export (6, 7)
+  substantially complete.
+- **Active milestone: Phase 4 - introduce `MixState` as the recommendation
+  input** (chosen over Phase 3 because it is the core architecture that Set
+  Planning and the Live Assistant build on; see DECISIONS.md).
+- Next after Phase 4: Phase 3 (Set Planning) on top of MixState, then Phase 5
+  (Live Assistant UI).
