@@ -13,6 +13,10 @@ const nextConfig = {
     ? {
         output: "export",
         images: { unoptimized: true },
+        // Emit the export to a dedicated dir so it never clobbers a running
+        // `next dev` server's .next cache. Tauri's frontendDist points here
+        // (../../frontend/.next-desktop).
+        distDir: ".next-desktop",
       }
     : {}),
 };
