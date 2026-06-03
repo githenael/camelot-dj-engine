@@ -17,6 +17,20 @@
   BPM/energy averaged across active decks (target-overridable); key/genre from
   the primary (highest) deck; active decks excluded from candidates.
 
+## 2026-06-03 - UI: Apple "Liquid Glass" + vinyl records (design track)
+- Decision: Adopt a Liquid-Glass aesthetic (per a new `docs/DESIGN.md`, in the
+  spirit of voltagent/awesome-design-md): translucent panels with
+  `backdrop-filter` blur+saturate, an SVG `feTurbulence`/`feDisplacementMap`
+  refraction behind `@supports (backdrop-filter: url())` (Chromium), edge-light
+  borders + specular sheens, over an animated aurora backdrop.
+- Decision: Tracks are rendered as **vinyl records** (`VinylTrack`) with a
+  Camelot color-wheel label (`lib/camelot.ts`), not rectangles. Modes carry
+  distinct accent moods (Library violet / Live teal / Planner amber).
+- Rationale: A DJ-native, premium feel that differentiates from generic
+  dashboards. Pure CSS + one SVG filter; no new deps; degrades gracefully and
+  honors reduced-motion.
+- Status: adopted (first pass). Live-deck platters + drag-to-deck deferred.
+
 ## 2026-06-03 - Set planner: beam search reusing the transition scorer (Phase 3)
 - Decision: Plan a set with a small beam search (`core/planning/planner.py`).
   Each step's objective blends transition quality (existing `score_candidate`),

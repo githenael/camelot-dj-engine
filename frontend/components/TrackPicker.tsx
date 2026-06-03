@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Track } from "@/lib/types";
-
-function meta(t: Track): string[] {
-  const parts: string[] = [];
-  if (t.bpm) parts.push(`${Math.round(t.bpm)} BPM`);
-  if (t.camelot) parts.push(t.camelot);
-  if (t.genre) parts.push(t.genre);
-  if (t.energy) parts.push(`E${t.energy}`);
-  return parts;
-}
+import { VinylTrack } from "@/components/VinylTrack";
 
 export function TrackPicker({
   tracks,
@@ -48,26 +40,17 @@ export function TrackPicker({
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <div className="track-list">
+      <div className="vinyl-grid">
         {filtered.length === 0 && (
           <p className="muted">No tracks. Import a library to get started.</p>
         )}
-        {filtered.map((t) => (
-          <button
+        {filtered.slice(0, 60).map((t) => (
+          <VinylTrack
             key={t.id}
-            className={`track-item ${active.has(t.id) ? "active" : ""}`}
-            onClick={() => onSelect(t)}
-          >
-            <div className="track-title">{t.title}</div>
-            <div className="track-meta">
-              <span>{t.artist ?? "Unknown artist"}</span>
-              {meta(t).map((m) => (
-                <span key={m} className="pill">
-                  {m}
-                </span>
-              ))}
-            </div>
-          </button>
+            track={t}
+            active={active.has(t.id)}
+            onClick={onSelect}
+          />
         ))}
       </div>
     </div>

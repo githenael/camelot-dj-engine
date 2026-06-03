@@ -75,12 +75,18 @@ Represent what is happening live and make it the recommendation input.
 
 ---
 
-## Cross-cutting track: UI/UX & design  [ ]
-Not a phase — runs alongside features. Goal: a DJ-native aesthetic, not generic
-cards. Tracks shown as **vinyl records** (circular, label center), distinct
-**Library vs Live** identities, Camelot color-wheel key coding, deck/platter
-visuals, and motion/feedback. Full scope in BACKLOG.md ("UI/UX overhaul"). Can be
-scheduled as its own milestone once a feature phase is in a good place.
+## Cross-cutting track: UI/UX & design  [~]
+DJ-native aesthetic. Spec in [`DESIGN.md`](DESIGN.md).
+- [x] Apple "Liquid Glass" material (blur + SVG refraction + edge light +
+  specular), with graceful fallback; animated aurora backdrop
+- [x] Tracks as **vinyl records** (grooves, key-colored label, key+BPM center,
+  hover spin, selected glow) in a responsive grid
+- [x] Camelot **color-wheel** key coding (`lib/camelot.ts`)
+- [x] Distinct **Library / Live / Planner** moods (accent gradients)
+- [x] Reduced-motion support
+- [ ] Vinyl **platters** for live decks; drag-to-deck
+- [ ] Per-key rim coloring on pills/bars; waveform stub; richer filters
+Full backlog in BACKLOG.md ("UI/UX overhaul").
 
 ---
 

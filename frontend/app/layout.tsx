@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Backdrop } from "@/components/Backdrop";
 
 export const metadata: Metadata = {
-  title: "DJ Transition Intelligence Engine",
+  title: "Camelot · DJ Transition Engine",
   description:
     "Discover high-quality song transitions from your DJ library using harmonic mixing, BPM, energy, and genre analysis.",
 };
@@ -14,7 +15,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Backdrop />
+        {children}
+      </body>
     </html>
   );
 }

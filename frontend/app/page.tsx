@@ -74,7 +74,7 @@ export default function Home() {
   }, [selected, intent]);
 
   return (
-    <div className="container">
+    <div className={`container mode-${mode}`}>
       <header className="header">
         <h1>Camelot · DJ Transition Engine</h1>
         <p>
