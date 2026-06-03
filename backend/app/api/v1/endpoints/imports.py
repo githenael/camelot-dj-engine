@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.repositories.track_repository import TrackRepository
-from app.schemas.track import ImportSummary, LibraryOut
+from app.schemas.track import ImportSummary, LibraryOut, LocalImportRequest
 from app.services.ingestion import IngestionService, UnsupportedFormatError
+from app.services.parsers import ParseResult
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -33,8 +34,31 @@ async def import_library(
     except UnsupportedFormatError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    db.commit()
+    return _commit_and_summarize(db, library_id, parsed)
 
+
+@router.post("/local", response_model=ImportSummary, status_code=201)
+def import_local(req: LocalImportRequest, db: Session = Depends(get_db)) -> ImportSummary:
+    """Import from a path on the machine running the backend (local-first).
+
+    Accepts a Rekordbox XML / Serato file, or a folder containing ``_Serato_``.
+    No audio is read or moved - only library metadata.
+    """
+    service = IngestionService(db)
+    try:
+        library_id, parsed = service.import_local_path(
+            req.path, source=req.source, name=req.name
+        )
+    except UnsupportedFormatError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return _commit_and_summarize(db, library_id, parsed)
+
+
+def _commit_and_summarize(
+    db: Session, library_id: int, parsed: ParseResult
+) -> ImportSummary:
+    db.commit()
     library = TrackRepository(db).get_library_or_none(library_id)
     return ImportSummary(
         library=LibraryOut.model_validate(library),

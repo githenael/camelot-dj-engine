@@ -1,6 +1,8 @@
 """Ingestion use-case: pick a parser, normalize, persist a library + tracks."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from sqlalchemy.orm import Session
 
 from app.models.track import Playlist, PlaylistTrack, Track
@@ -11,6 +13,7 @@ from app.services.parsers import (
     RekordboxParser,
     SeratoParser,
 )
+from app.services.serato_library import read_serato_folder
 
 
 class UnsupportedFormatError(ValueError):
@@ -23,7 +26,9 @@ class IngestionService:
         self.repo = TrackRepository(db)
         self._parsers: list[LibraryParser] = [RekordboxParser(), SeratoParser()]
 
-    def _select_parser(self, raw: bytes, filename: str | None, source: str | None) -> LibraryParser:
+    def _select_parser(
+        self, raw: bytes, filename: str | None, source: str | None
+    ) -> LibraryParser:
         if source:
             for p in self._parsers:
                 if p.source == source:
@@ -44,11 +49,43 @@ class IngestionService:
         source: str | None = None,
         name: str | None = None,
     ) -> tuple[int, ParseResult]:
-        """Parse + persist. Returns (library_id, parse_result). Caller commits."""
+        """Parse + persist uploaded bytes. Returns (library_id, parse_result)."""
         parser = self._select_parser(raw, filename, source)
         parsed = parser.parse(raw, filename)
+        return self._persist(parser.source, parsed, name)
 
-        library = self.repo.create_library(name=name or parsed.name, source=parser.source)
+    def import_local_path(
+        self,
+        path: str,
+        *,
+        source: str | None = None,
+        name: str | None = None,
+    ) -> tuple[int, ParseResult]:
+        """Import from a filesystem path on the machine running the backend.
+
+        Accepts a Rekordbox XML / Serato CSV / Serato binary file, or a folder
+        containing a ``_Serato_`` directory (full database + crates).
+        """
+        p = Path(path).expanduser()
+        if not p.exists():
+            raise UnsupportedFormatError(f"Path not found: {path}")
+
+        if p.is_dir():
+            try:
+                parsed = read_serato_folder(p)
+            except FileNotFoundError as exc:
+                raise UnsupportedFormatError(str(exc)) from exc
+            return self._persist("serato", parsed, name)
+
+        raw = p.read_bytes()
+        parser = self._select_parser(raw, p.name, source)
+        parsed = parser.parse(raw, p.name)
+        return self._persist(parser.source, parsed, name)
+
+    def _persist(
+        self, source: str, parsed: ParseResult, name: str | None
+    ) -> tuple[int, ParseResult]:
+        library = self.repo.create_library(name=name or parsed.name, source=source)
 
         # Persist tracks and keep a map from source id -> ORM track for playlists.
         by_source: dict[str, Track] = {}

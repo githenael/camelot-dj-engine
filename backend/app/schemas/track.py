@@ -38,3 +38,9 @@ class ImportSummary(BaseModel):
     tracks_imported: int
     tracks_skipped: int
     warnings: list[str] = []
+
+
+class LocalImportRequest(BaseModel):
+    path: str
+    source: str | None = None
+    name: str | None = None

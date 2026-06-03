@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,12 +10,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "DJ Transition Intelligence Engine"
+    app_name: str = "Camelot - DJ Transition Intelligence Engine"
     api_v1_prefix: str = "/api/v1"
 
-    # SQLAlchemy URL. Defaults to local sqlite so the app/tests run with zero infra.
-    # In Docker this is overridden to a postgresql+psycopg URL.
-    database_url: str = "sqlite+pysqlite:///./dev.db"
+    # Local-first data directory. When empty, defaults to ~/.camelot. All library
+    # metadata lives here; audio files are never copied or uploaded.
+    data_dir: str = ""
+
+    # SQLAlchemy URL. When empty, defaults to a SQLite db inside ``data_dir`` so
+    # the app is local-first with zero infra. Docker overrides this to Postgres.
+    database_url: str = ""
 
     # Comma-separated list of allowed CORS origins for the frontend.
     cors_origins: str = "http://localhost:3000"
@@ -28,6 +33,21 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def resolved_data_dir(self) -> Path:
+        return Path(self.data_dir).expanduser() if self.data_dir else Path.home() / ".camelot"
+
+    @property
+    def effective_database_url(self) -> str:
+        if self.database_url:
+            return self.database_url
+        return f"sqlite+pysqlite:///{self.resolved_data_dir / 'camelot.db'}"
+
+    def ensure_data_dir(self) -> None:
+        """Create the local data directory if we're using the SQLite default."""
+        if not self.database_url:
+            self.resolved_data_dir.mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache

@@ -9,14 +9,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
 _settings = get_settings()
+_database_url = _settings.effective_database_url
 
-# SQLite needs a special flag for use across threads (tests / dev default).
+# SQLite needs a special flag for use across threads (tests / local default).
 _connect_args = (
-    {"check_same_thread": False} if _settings.database_url.startswith("sqlite") else {}
+    {"check_same_thread": False} if _database_url.startswith("sqlite") else {}
 )
 
 engine = create_engine(
-    _settings.database_url,
+    _database_url,
     connect_args=_connect_args,
     pool_pre_ping=True,
     future=True,
@@ -35,9 +36,10 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """Create tables for the MVP (replaced by Alembic in production)."""
+    """Create the local data dir + tables for the MVP (Alembic in production)."""
     # Import models so they register on the metadata before create_all.
     from app import models  # noqa: F401
     from app.db.base import Base
 
+    _settings.ensure_data_dir()
     Base.metadata.create_all(bind=engine)

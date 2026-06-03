@@ -38,8 +38,10 @@ playing track, and view recommendations.
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-export DATABASE_URL=postgresql+psycopg://dj:dj@localhost:5432/dj
+# No database setup needed: defaults to a local SQLite db at ~/.camelot/camelot.db
 uvicorn app.main:app --reload
+# (optional) use Postgres instead:
+# export DATABASE_URL=postgresql+psycopg://dj:dj@localhost:5432/dj
 ```
 
 ### Frontend
@@ -63,6 +65,7 @@ pytest          # runs against an in-memory SQLite db, no Postgres needed
 - [`docs/architecture.md`](docs/architecture.md) — system architecture & clean-architecture layering
 - [`docs/database-schema.md`](docs/database-schema.md) — schema design
 - [`docs/recommendation-algorithm.md`](docs/recommendation-algorithm.md) — scoring model
+- [`docs/local-first-and-integrations.md`](docs/local-first-and-integrations.md) — local-first storage, Rekordbox/Serato import+export, packaging
 - [`docs/roadmap.md`](docs/roadmap.md) — implementation tasks ordered by difficulty
 
 ## Project layout
