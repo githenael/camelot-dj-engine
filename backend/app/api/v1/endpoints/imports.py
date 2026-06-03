@@ -1,0 +1,42 @@
+"""Library import endpoint."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db
+from app.repositories.track_repository import TrackRepository
+from app.schemas.track import ImportSummary, LibraryOut
+from app.services.ingestion import IngestionService, UnsupportedFormatError
+
+router = APIRouter(prefix="/imports", tags=["imports"])
+
+
+@router.post("", response_model=ImportSummary, status_code=201)
+async def import_library(
+    file: UploadFile = File(...),
+    source: str | None = Form(default=None, description="rekordbox | serato (auto-detected if omitted)"),
+    name: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+) -> ImportSummary:
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    service = IngestionService(db)
+    try:
+        library_id, parsed = service.import_library(
+            raw, filename=file.filename, source=source, name=name
+        )
+    except UnsupportedFormatError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    db.commit()
+
+    library = TrackRepository(db).get_library_or_none(library_id)
+    return ImportSummary(
+        library=LibraryOut.model_validate(library),
+        tracks_imported=len(parsed.tracks),
+        tracks_skipped=len([w for w in parsed.warnings if w.startswith("Skipped")]),
+        warnings=parsed.warnings[:50],
+    )
