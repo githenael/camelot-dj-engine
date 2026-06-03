@@ -1,0 +1,185 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getMixRecommendations } from "@/lib/api";
+import type { Intent, MixAnchor, RecommendationItem, Track } from "@/lib/types";
+import { Deck } from "@/components/Deck";
+import { BrowserTable } from "@/components/BrowserTable";
+import { RecommendationCard } from "@/components/RecommendationCard";
+import { IntentSelector } from "@/components/IntentSelector";
+import { ExportPanel } from "@/components/ExportPanel";
+
+const SLOTS = 4;
+
+export function PerformanceBooth({
+  slots,
+  tracks,
+  onLoadDeck,
+  onAdd,
+  onRemoveDeck,
+  onClear,
+}: {
+  slots: (Track | null)[];
+  tracks: Track[];
+  onLoadDeck: (index: number, track: Track) => void;
+  onAdd: (track: Track) => void;
+  onRemoveDeck: (index: number) => void;
+  onClear: () => void;
+}) {
+  const [intent, setIntent] = useState<Intent | "">("");
+  const [recs, setRecs] = useState<RecommendationItem[]>([]);
+  const [anchor, setAnchor] = useState<MixAnchor | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
+
+  const active = useMemo(() => slots.filter(Boolean) as Track[], [slots]);
+  const activeIds = useMemo(() => new Set(active.map((t) => t.id)), [active]);
+  const primaryIndex = useMemo(() => {
+    let idx = -1;
+    slots.forEach((t, i) => {
+      if (t) idx = i;
+    });
+    return idx;
+  }, [slots]);
+  const primary = primaryIndex >= 0 ? slots[primaryIndex] : null;
+
+  const deckKey = active.map((t) => t.id).join(",");
+
+  const refresh = useCallback(
+    (signal?: AbortSignal) => {
+      if (active.length === 0) {
+        setRecs([]);
+        setAnchor(null);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      getMixRecommendations(
+        { active_track_ids: active.map((t) => t.id), intent: intent || undefined, limit: 5 },
+        signal
+      )
+        .then((res) => {
+          setRecs(res.recommendations);
+          setAnchor(res.anchor);
+          setRefreshedAt(new Date().toLocaleTimeString());
+        })
+        .catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === "AbortError") return;
+          setError(e instanceof Error ? e.message : "Failed to score the mix.");
+        })
+        .finally(() => setLoading(false));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deckKey, intent]
+  );
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    refresh(ctrl.signal);
+    return () => ctrl.abort();
+  }, [refresh]);
+
+  const dropOnDeck = useCallback(
+    (index: number, id: number) => {
+      const t = tracks.find((x) => x.id === id);
+      if (t) onLoadDeck(index, t);
+    },
+    [tracks, onLoadDeck]
+  );
+
+  return (
+    <div className="booth">
+      <div className="booth-bar">
+        <div>
+          <div className="label">
+            Mix state · {active.length}/{SLOTS} deck{active.length === 1 ? "" : "s"}
+          </div>
+          {anchor && active.length > 0 ? (
+            <div className="mix-target" style={{ marginTop: 2 }}>
+              Mixing toward{" "}
+              <strong>{anchor.bpm ? `${Math.round(anchor.bpm)} BPM` : "—"}</strong>
+              {anchor.camelot ? ` · ${anchor.camelot}` : ""}
+              {anchor.energy ? ` · energy ${anchor.energy}` : ""}
+              {anchor.genre ? ` · ${anchor.genre}` : ""}
+            </div>
+          ) : (
+            <div className="muted" style={{ marginTop: 2 }}>
+              Drag records onto the decks to build a live mix.
+            </div>
+          )}
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          {active.length > 0 && <IntentSelector value={intent} onChange={setIntent} />}
+          <button
+            className="btn btn-sm"
+            onClick={() => refresh()}
+            disabled={active.length === 0 || loading}
+          >
+            {loading ? "Scoring…" : "Refresh"}
+          </button>
+          {active.length > 0 && (
+            <button className="linkbtn" onClick={onClear}>
+              Clear all
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="deck-rack">
+        {Array.from({ length: SLOTS }).map((_, i) => (
+          <Deck
+            key={i}
+            index={i}
+            track={slots[i] ?? null}
+            primary={i === primaryIndex}
+            onRemove={() => onRemoveDeck(i)}
+            onDropId={(id) => dropOnDeck(i, id)}
+          />
+        ))}
+      </div>
+
+      {active.length > 0 && recs.length > 0 && (
+        <ExportPanel
+          trackIds={[...active.map((t) => t.id), ...recs.map((r) => r.track.id)]}
+          defaultName={`Camelot Live - ${primary?.title ?? "set"}`}
+        />
+      )}
+
+      {error && <p className="error">{error}</p>}
+
+      <div className="booth-lower">
+        <div className="booth-suggestions">
+          <div
+            className="row"
+            style={{ justifyContent: "space-between", margin: "0 2px 10px" }}
+          >
+            <h2 className="section-title">Next-track suggestions</h2>
+            {refreshedAt && !loading && active.length > 0 && (
+              <span className="muted">updated {refreshedAt}</span>
+            )}
+          </div>
+
+          {active.length === 0 && (
+            <div className="empty">Load a deck to get live suggestions.</div>
+          )}
+          {active.length > 0 &&
+            recs.map((item) => (
+              <RecommendationCard
+                key={item.track.id}
+                item={item}
+                cueLabel="Load ▸"
+                onCue={onAdd}
+                cueDisabled={active.length >= SLOTS}
+              />
+            ))}
+          {active.length > 0 && !loading && recs.length === 0 && !error && (
+            <div className="empty">No other tracks to suggest.</div>
+          )}
+        </div>
+
+        <BrowserTable tracks={tracks} activeIds={activeIds} onLoad={onAdd} />
+      </div>
+    </div>
+  );
+}

@@ -17,6 +17,21 @@
   BPM/energy averaged across active decks (target-overridable); key/genre from
   the primary (highest) deck; active decks excluded from candidates.
 
+## 2026-06-03 - Live mode = Rekordbox/Serato-style performance booth
+- Decision: Rebuild Live mode as a DJ-software-style booth: a fixed 4-deck rack
+  (`PerformanceBooth` / `Deck` / `Platter` / `Waveform`) above a Rekordbox-style
+  collection table (`BrowserTable`). Tracks load via **drag-to-deck** (HTML5 DnD)
+  or click/double-click. Platters are spinning jog wheels with key-colored labels;
+  waveforms are deterministic (seeded by track id) placeholders.
+- Decision: Model decks as **fixed slots** (`(Track|null)[4]`, last filled =
+  MASTER/primary) rather than an ordered list, so a slot maps 1:1 to a physical
+  deck — the same shape a future Rekordbox/Serato live-sync (Phase 8) can push
+  "what's playing" into. Active slots still feed `POST /recommendations/mix`.
+- Rationale: Matches the mental model of real DJ software (the user's reference
+  screenshots) and makes the eventual deck-state sync a data-source swap, not a UI
+  rewrite. No audio is required yet; faux waveforms keep it pure-frontend.
+- Status: adopted. Real waveform/artwork + live deck sync deferred to Phase 8.
+
 ## 2026-06-03 - UI: Apple "Liquid Glass" + vinyl records (design track)
 - Decision: Adopt a Liquid-Glass aesthetic (per a new `docs/DESIGN.md`, in the
   spirit of voltagent/awesome-design-md): translucent panels with

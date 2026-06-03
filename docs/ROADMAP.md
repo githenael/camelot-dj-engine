@@ -84,8 +84,12 @@ DJ-native aesthetic. Spec in [`DESIGN.md`](DESIGN.md).
 - [x] Camelot **color-wheel** key coding (`lib/camelot.ts`)
 - [x] Distinct **Library / Live / Planner** moods (accent gradients)
 - [x] Reduced-motion support
-- [ ] Vinyl **platters** for live decks; drag-to-deck
-- [ ] Per-key rim coloring on pills/bars; waveform stub; richer filters
+- [x] **Performance booth** (Live mode): Rekordbox/Serato-style 4-deck rack with
+  spinning **platters** (jog wheels), faux **waveforms**, BPM/key/time readouts,
+  a Rekordbox-style **collection browser**, and **drag-to-deck** (drop a row onto
+  a deck) plus click-to-load. Decks drive the live MixState recommendations and
+  are the surface a future Rekordbox/Serato sync (Phase 8) will populate.
+- [ ] Real waveform/artwork data (replaces faux waveform) once analysis/sync lands
 Full backlog in BACKLOG.md ("UI/UX overhaul").
 
 ---

@@ -52,6 +52,18 @@ box-shadow: inset 0 1px 0 rgba(255,255,255,0.25),  /* top highlight */
   (`@media (prefers-reduced-motion: reduce)` disables spin/drift).
 - Transitions 150–250ms ease; score bars animate width on mount.
 
+## 5b. Performance booth (Live mode)
+A DJ-software layout (Rekordbox/Serato) rendered in glass:
+- **Deck rack**: 4 deck panels (2×2). Each = `Platter` jog wheel (spinning when
+  playing, key-colored label with BPM), title/artist, big BPM + time readout,
+  MASTER tag on the primary deck, and a key-colored `Waveform` strip. Empty decks
+  are dashed **drop zones**; dragging a row over highlights the target.
+- **Collection browser**: Rekordbox-style table (#, key dot, BPM, preview
+  waveform, title, artist, energy, time). Rows are **draggable onto decks**;
+  double-click / ▸ loads the next free deck.
+- The rack is the live `MixState`; it's the surface a future Rekordbox/Serato
+  sync populates. Waveforms are deterministic placeholders until real data lands.
+
 ## 6. Type & layout
 - System/Inter; tight tracking on the gradient wordmark.
 - Generous radii (14–22px panels, full circles for vinyl), 8px spacing grid.

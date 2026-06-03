@@ -8,7 +8,7 @@ import { TrackPicker } from "@/components/TrackPicker";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
 import { ExportPanel } from "@/components/ExportPanel";
-import { LiveAssistant } from "@/components/LiveAssistant";
+import { PerformanceBooth } from "@/components/PerformanceBooth";
 import { SetPlanner } from "@/components/SetPlanner";
 
 const MAX_DECKS = 4;
@@ -23,20 +23,43 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Live-mode mix state: ordered active decks (last = the deck we mix from).
-  const [decks, setDecks] = useState<Track[]>([]);
+  // Live-mode mix state: fixed deck slots (null = empty). A future Rekordbox /
+  // Serato sync layer can populate these slots from "what's playing live".
+  const [slots, setSlots] = useState<(Track | null)[]>(() =>
+    Array(MAX_DECKS).fill(null)
+  );
 
-  const addDeck = useCallback((t: Track) => {
-    setDecks((d) => {
-      if (d.some((x) => x.id === t.id)) return d;
-      return d.length >= MAX_DECKS ? [...d.slice(1), t] : [...d, t];
+  // Load a track into a specific deck (drag-to-deck / drop). De-dupes across
+  // decks so a track only sits on one deck at a time.
+  const loadDeck = useCallback((index: number, t: Track) => {
+    setSlots((s) => {
+      const next = s.map((x) => (x && x.id === t.id ? null : x));
+      next[index] = t;
+      return next;
     });
   }, []);
+
+  // Load into the first free deck (browser ▸ / "Load" on a suggestion). If all
+  // decks are full, replaces the primary (last) deck.
+  const addDeck = useCallback((t: Track) => {
+    setSlots((s) => {
+      if (s.some((x) => x?.id === t.id)) return s;
+      const free = s.findIndex((x) => x === null);
+      const next = [...s];
+      next[free === -1 ? MAX_DECKS - 1 : free] = t;
+      return next;
+    });
+  }, []);
+
   const removeDeck = useCallback(
-    (id: number) => setDecks((d) => d.filter((x) => x.id !== id)),
+    (index: number) =>
+      setSlots((s) => s.map((x, i) => (i === index ? null : x))),
     []
   );
-  const clearDecks = useCallback(() => setDecks([]), []);
+  const clearDecks = useCallback(
+    () => setSlots(Array(MAX_DECKS).fill(null)),
+    []
+  );
 
   const refreshTracks = useCallback(async () => {
     try {
@@ -112,6 +135,16 @@ export default function Home() {
         </div>
       </header>
 
+      {mode === "live" ? (
+        <PerformanceBooth
+          slots={slots}
+          tracks={tracks}
+          onLoadDeck={loadDeck}
+          onAdd={addDeck}
+          onRemoveDeck={removeDeck}
+          onClear={clearDecks}
+        />
+      ) : (
       <div className="grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <ImportPanel onImported={refreshTracks} />
@@ -122,26 +155,10 @@ export default function Home() {
               onSelect={setSelected}
             />
           )}
-          {mode === "live" && (
-            <TrackPicker
-              tracks={tracks}
-              selectedId={null}
-              activeIds={decks.map((d) => d.id)}
-              onSelect={addDeck}
-              title="2 · Add to mix"
-            />
-          )}
         </div>
 
         {mode === "plan" ? (
           <SetPlanner tracks={tracks} />
-        ) : mode === "live" ? (
-          <LiveAssistant
-            decks={decks}
-            onRemoveDeck={removeDeck}
-            onCue={addDeck}
-            onClear={clearDecks}
-          />
         ) : (
         <div>
           <div
@@ -205,6 +222,7 @@ export default function Home() {
         </div>
         )}
       </div>
+      )}
     </div>
   );
 }

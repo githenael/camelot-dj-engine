@@ -95,12 +95,17 @@ and `Intent` profiles, producing a 0–100 confidence plus ranked reasons.
 active-deck tracks from candidates, then reuses the same scorers.
 
 ### Frontend modes
-The UI has three modes. **Library** is the single-track flow
-(`GET /recommendations/{id}`). **Live assistant** (`LiveAssistant.tsx`) drives a
-client-side `MixState` of 1-4 decks and calls `POST /recommendations/mix`,
-re-scoring whenever decks/intent change; cueing a suggestion advances the mix.
-**Set planner** (`SetPlanner.tsx`) calls `POST /sets/plan` and renders the
-sequence, per-step transitions, an energy-curve chart, and set export.
+The UI has three modes (design language in [`DESIGN.md`](DESIGN.md): Liquid Glass
++ vinyl). **Library** is the single-track flow (`GET /recommendations/{id}`) shown
+as a vinyl-record grid. **Live assistant** is a Rekordbox/Serato-style
+**performance booth** (`PerformanceBooth.tsx`): a 4-slot deck rack of `Deck.tsx`
+(spinning `Platter.tsx` jog wheels, `Waveform.tsx` strips, BPM/key/time) fed by a
+`BrowserTable.tsx` collection via **drag-to-deck** (HTML5 DnD) or click-to-load.
+The decks form a client-side `MixState` (fixed slots, last = MASTER/primary) and
+call `POST /recommendations/mix`, re-scoring whenever decks/intent change. These
+deck slots are the surface a future Rekordbox/Serato live-sync (Phase 8) will
+drive automatically. **Set planner** (`SetPlanner.tsx`) calls `POST /sets/plan`
+and renders the sequence, per-step transitions, an energy-curve chart, and export.
 
 ## 7. Local-first & integrations
 
