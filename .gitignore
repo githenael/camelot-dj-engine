@@ -14,6 +14,7 @@ htmlcov/
 # Node / Next.js
 node_modules/
 .next/
+.next-desktop/
 out/
 npm-debug.log*
 yarn-error.log*
@@ -39,3 +40,12 @@ postgres-data/
 
 # Uploads / sample data
 backend/uploads/
+
+# Desktop packaging (Tauri / Rust)
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+# Locally-built, platform-specific sidecar binaries (see build_sidecar.sh)
+desktop/src-tauri/binaries/camelot-server-*
+
+# Workspace-local Rust toolchain (used only when the home dir isn't writable)
+.toolchains/

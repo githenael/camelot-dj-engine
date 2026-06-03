@@ -3,6 +3,38 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-06-03 - Desktop packaging: Tauri v2 + PyInstaller sidecar (Phase 11)
+- Decision: Package Camelot as a desktop app with **Tauri v2** (system WebView +
+  Rust shell), **not Electron**. The Rust shell spawns the FastAPI backend as a
+  bundled **PyInstaller sidecar** on launch and terminates it on exit. Runbook:
+  [`desktop-packaging.md`](desktop-packaging.md); scaffold in `desktop/src-tauri/`,
+  `backend/desktop_sidecar.py`, `backend/camelot-sidecar.spec`.
+- Decision: Frontend ships as a **Next.js static export**, gated behind
+  `NEXT_OUTPUT_EXPORT=true` in `next.config.mjs` so `next dev` and Docker
+  `next start` are untouched. Safe because every page is a client component that
+  fetches at runtime (`lib/api.ts`) — no SSR data fetching. The API base URL is
+  baked in at export time via `NEXT_PUBLIC_API_URL`.
+- Decision: The sidecar binds a **dedicated loopback port `8420`** (not the dev
+  backend's `8000`) so the packaged app and the dev stack coexist; uses the same
+  `~/.camelot` SQLite data dir; CORS allows the `tauri://localhost` WebView origin.
+- Rationale: Tauri avoids bundling Chromium (far smaller than Electron) and the
+  clean API/service layering means the same `app.main:app` runs unchanged behind
+  the WebView. PyInstaller keeps the Python backend a self-contained binary with
+  no user-visible Python/venv setup. Electron stays the documented fallback only
+  if the Rust toolchain proves unworkable.
+- Decision: The frontend export uses a dedicated `distDir` (`.next-desktop`) that
+  Tauri's `frontendDist` points at, so an export never clobbers a running
+  `next dev` server's `.next` cache (the two run side by side).
+- Status: **adopted and built end-to-end** (2026-06-03, macOS 15 / Apple Silicon).
+  Rust 1.96 + Tauri v2 CLI + PyInstaller 6.11 installed cleanly; `tauri build`
+  produced `Camelot.app` (~23 MB) and `Camelot_0.1.0_aarch64.dmg` (~21 MB).
+  Launching the app auto-spawns the sidecar; `/health` and `/api/v1/libraries`
+  (real `~/.camelot` data) return 200; quitting releases the port. Backend
+  tests/ruff green. Only the bundle signing/notarization and auto-update remain
+  out of scope (see runbook).
+- Supersedes the 2026-06-03 "Packaging: local web server now, Tauri later" entry
+  (below), which is now in progress rather than merely planned.
+
 ## 2026-06-03 - Trim to a Serato-first workflow + hide missing files
 - Decision: Hide tracks whose audio file no longer resolves on disk (unplugged
   USB, deleted, stale XML entries) from the picker, browser, and recommendation/
@@ -173,4 +205,5 @@
   sidecar for desktop packaging rather than Electron.
 - Rationale: Lighter footprint; the Python backend makes immediate bundling
   costly. Clean layering keeps the path open.
-- Status: adopted (planned).
+- Status: in progress — see the 2026-06-03 Tauri v2 + PyInstaller sidecar entry
+  at the top (scaffold landed; build blocked by disk).
