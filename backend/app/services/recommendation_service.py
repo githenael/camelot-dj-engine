@@ -4,9 +4,15 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.core import recommendation as engine
+from app.core.availability import is_available
 from app.core.config import get_settings
 from app.models.track import Track
 from app.repositories.track_repository import TrackRepository
+
+
+def _playable(tracks: list[Track]) -> list[Track]:
+    """Drop tracks whose audio file is missing — you can't mix what you can't play."""
+    return [t for t in tracks if is_available(t.file_path)]
 
 
 class TrackNotFoundError(LookupError):
@@ -30,7 +36,7 @@ class RecommendationService:
         if seed is None:
             raise TrackNotFoundError(f"Track {track_id} not found.")
 
-        candidates = self.repo.candidate_pool(seed)
+        candidates = _playable(self.repo.candidate_pool(seed))
         seed_features = _to_features(seed)
         candidate_features = [_to_features(c) for c in candidates]
         by_id = {c.id: c for c in candidates}
@@ -81,7 +87,7 @@ class RecommendationService:
         )
 
         primary = active[-1]  # highest deck supplies the candidate library
-        candidates = self.repo.candidate_pool(primary)
+        candidates = _playable(self.repo.candidate_pool(primary))
         candidate_features = [_to_features(c) for c in candidates]
         by_id = {c.id: c for c in candidates}
 

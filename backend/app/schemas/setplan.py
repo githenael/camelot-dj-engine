@@ -13,6 +13,9 @@ class SetPlanRequest(BaseModel):
     start_track_id: int | None = None
     start_genre: str | None = None
     end_genre: str | None = None
+    genre: str | None = None  # optional name filter (substring, case-insensitive)
+    min_bpm: float | None = Field(default=None, ge=0, le=400)
+    max_bpm: float | None = Field(default=None, ge=0, le=400)
     duration_minutes: int = Field(default=60, ge=5, le=600)
     curve: EnergyCurve = EnergyCurve.BUILD
 

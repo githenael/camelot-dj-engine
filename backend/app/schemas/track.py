@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.core.availability import is_available
 
 
 class TrackOut(BaseModel):
@@ -22,6 +24,15 @@ class TrackOut(BaseModel):
     duration_seconds: int | None = None
     year: int | None = None
     comment: str | None = None
+    # Read from the ORM to compute `available`, but never serialized back out.
+    file_path: str | None = Field(default=None, exclude=True)
+    # Whether the underlying audio file currently resolves on disk.
+    available: bool = True
+
+    @model_validator(mode="after")
+    def _resolve_available(self) -> TrackOut:
+        self.available = is_available(self.file_path)
+        return self
 
 
 class LibraryOut(BaseModel):

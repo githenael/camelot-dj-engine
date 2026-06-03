@@ -12,6 +12,7 @@ export interface Track {
   duration_seconds: number | null;
   year: number | null;
   comment: string | null;
+  available: boolean;
 }
 
 export type Intent =
@@ -122,6 +123,9 @@ export interface SetPlanRequest {
   start_track_id?: number;
   start_genre?: string;
   end_genre?: string;
+  genre?: string;
+  min_bpm?: number;
+  max_bpm?: number;
   duration_minutes?: number;
   curve?: EnergyCurve;
 }

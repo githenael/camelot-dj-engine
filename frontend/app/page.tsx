@@ -22,6 +22,7 @@ export default function Home() {
   const [intent, setIntent] = useState<Intent | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hiddenCount, setHiddenCount] = useState(0);
 
   // Live-mode mix state: fixed deck slots (null = empty). A future Rekordbox /
   // Serato sync layer can populate these slots from "what's playing live".
@@ -69,7 +70,12 @@ export default function Home() {
 
   const refreshTracks = useCallback(async () => {
     try {
-      setTracks(await listTracks());
+      // Hide tracks whose audio file is missing (e.g. unplugged USB / deleted) —
+      // they can't be played, so they shouldn't be pickable or suggested.
+      const all = await listTracks();
+      const playable = all.filter((t) => t.available);
+      setHiddenCount(all.length - playable.length);
+      setTracks(playable);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the backend.");
     }
@@ -111,8 +117,14 @@ export default function Home() {
             ? "Pick the track that's playing — get the 5 best next songs, scored by harmonic mixing, tempo, energy, and genre."
             : mode === "live"
               ? "Build a live mix state across up to 4 decks — get next-track suggestions that update as the set progresses."
-              : "Plan a full set journey — pick a start, a destination, a length, and an energy curve."}
+              : "Plan a full set journey — choose a vibe or BPM range, a length, and an energy curve."}
         </p>
+        {hiddenCount > 0 && (
+          <p className="muted" style={{ marginTop: -6, fontSize: 12 }}>
+            {hiddenCount} track{hiddenCount === 1 ? "" : "s"} hidden — file not found
+            (plug the drive back in to restore).
+          </p>
+        )}
         <div className="tabs" role="tablist">
           <button
             role="tab"

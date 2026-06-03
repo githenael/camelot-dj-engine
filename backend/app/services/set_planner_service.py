@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
+from app.core.availability import is_available
 from app.core.planning import EnergyCurve, SetPlan, plan_set
 from app.models.track import Track
 from app.repositories.track_repository import TrackRepository
@@ -50,6 +51,9 @@ class SetPlannerService:
         start_track_id: int | None = None,
         start_genre: str | None = None,
         end_genre: str | None = None,
+        genre: str | None = None,
+        min_bpm: float | None = None,
+        max_bpm: float | None = None,
         duration_minutes: int = 60,
         curve: EnergyCurve = EnergyCurve.BUILD,
     ) -> PlanResult:
@@ -59,6 +63,10 @@ class SetPlannerService:
         tracks = self.repo.list_tracks(library_id=library_id, limit=2000)
         if not tracks:
             raise NoTracksError("Library has no tracks to plan from.")
+
+        tracks = self._filter_pool(tracks, genre, min_bpm, max_bpm)
+        if not tracks:
+            raise NoTracksError("No playable tracks match those BPM/genre filters.")
 
         start = self._resolve_start(tracks, library_id, start_track_id, start_genre)
 
@@ -86,6 +94,32 @@ class SetPlannerService:
             requested_minutes=duration_minutes,
             estimated_minutes=round(est_seconds / 60, 1),
         )
+
+    def _filter_pool(
+        self,
+        tracks: list[Track],
+        genre: str | None,
+        min_bpm: float | None,
+        max_bpm: float | None,
+    ) -> list[Track]:
+        """Restrict the candidate pool to playable tracks in the requested
+        tempo band / genre. A BPM band drops tracks with unknown tempo (we can't
+        promise they fit); availability filtering always applies."""
+        lo = min_bpm if min_bpm is not None else 0.0
+        hi = max_bpm if max_bpm is not None else float("inf")
+        has_band = min_bpm is not None or max_bpm is not None
+
+        pool: list[Track] = []
+        for t in tracks:
+            if not is_available(t.file_path):
+                continue
+            if has_band:
+                if t.bpm is None or not (lo <= float(t.bpm) <= hi):
+                    continue
+            if genre and not _genre_match(t.genre, genre):
+                continue
+            pool.append(t)
+        return pool
 
     def _resolve_start(
         self,

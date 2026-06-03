@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { planSet } from "@/lib/api";
 import type { EnergyCurve, SetPlanResponse, Track } from "@/lib/types";
 import { ExportPanel } from "@/components/ExportPanel";
@@ -13,32 +13,66 @@ const CURVES: { value: EnergyCurve; label: string }[] = [
   { value: "steady", label: "Steady (hold the vibe)" },
 ];
 
+// Vibe presets are BPM-range shortcuts: library genre tags are unreliable, so
+// the tempo band is the dependable lever. Picking a vibe fills the range; the
+// range stays editable for fine-tuning.
+type Preset = { key: string; label: string; min: number; max: number };
+const PRESETS: Preset[] = [
+  { key: "hiphop", label: "Hip-hop", min: 60, max: 80 },
+  { key: "rnb", label: "R&B / Slow jams", min: 60, max: 85 },
+  { key: "afrobeats", label: "Afrobeats", min: 80, max: 99 },
+  { key: "dancehall", label: "Dancehall", min: 90, max: 105 },
+  { key: "reggaeton", label: "Reggaeton", min: 90, max: 100 },
+  { key: "amapiano", label: "Amapiano", min: 110, max: 120 },
+  { key: "afrohouse", label: "Afro house", min: 115, max: 125 },
+  { key: "house", label: "House", min: 120, max: 128 },
+  { key: "techno", label: "Techno", min: 125, max: 140 },
+  { key: "dnb", label: "Drum & bass", min: 165, max: 175 },
+];
+
 export function SetPlanner({ tracks }: { tracks: Track[] }) {
   const libraryId = tracks[0]?.library_id ?? null;
-  const genres = useMemo(
-    () =>
-      Array.from(new Set(tracks.map((t) => t.genre).filter(Boolean) as string[])).sort(),
-    [tracks]
-  );
 
-  const [startGenre, setStartGenre] = useState("");
-  const [endGenre, setEndGenre] = useState("");
+  const [preset, setPreset] = useState("any");
+  const [minBpm, setMinBpm] = useState<string>("");
+  const [maxBpm, setMaxBpm] = useState<string>("");
   const [duration, setDuration] = useState(60);
   const [curve, setCurve] = useState<EnergyCurve>("build");
   const [plan, setPlan] = useState<SetPlanResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function applyPreset(key: string) {
+    setPreset(key);
+    const p = PRESETS.find((x) => x.key === key);
+    if (p) {
+      setMinBpm(String(p.min));
+      setMaxBpm(String(p.max));
+    } else if (key === "any") {
+      setMinBpm("");
+      setMaxBpm("");
+    }
+  }
+
+  // Editing the range by hand means we're no longer on a named preset.
+  function editRange(which: "min" | "max", value: string) {
+    if (which === "min") setMinBpm(value);
+    else setMaxBpm(value);
+    setPreset("custom");
+  }
+
   async function handlePlan() {
     if (libraryId === null) return;
     setLoading(true);
     setError(null);
     try {
+      const min = minBpm ? Number(minBpm) : undefined;
+      const max = maxBpm ? Number(maxBpm) : undefined;
       setPlan(
         await planSet({
           library_id: libraryId,
-          start_genre: startGenre || undefined,
-          end_genre: endGenre || undefined,
+          min_bpm: Number.isFinite(min) ? min : undefined,
+          max_bpm: Number.isFinite(max) ? max : undefined,
           duration_minutes: duration,
           curve,
         })
@@ -66,34 +100,44 @@ export function SetPlanner({ tracks }: { tracks: Track[] }) {
       <div className="card" style={{ marginTop: 14 }}>
         <div className="plan-form">
           <label className="field">
-            <span className="muted">Start genre</span>
+            <span className="muted">Vibe</span>
             <select
               className="select"
-              value={startGenre}
-              onChange={(e) => setStartGenre(e.target.value)}
+              value={preset}
+              onChange={(e) => applyPreset(e.target.value)}
             >
-              <option value="">Auto (lowest energy)</option>
-              {genres.map((g) => (
-                <option key={g} value={g}>
-                  {g}
+              <option value="any">Any tempo</option>
+              {PRESETS.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label} ({p.min}–{p.max})
                 </option>
               ))}
+              {preset === "custom" && <option value="custom">Custom range</option>}
             </select>
           </label>
           <label className="field">
-            <span className="muted">End genre</span>
-            <select
-              className="select"
-              value={endGenre}
-              onChange={(e) => setEndGenre(e.target.value)}
-            >
-              <option value="">Any</option>
-              {genres.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+            <span className="muted">Min BPM</span>
+            <input
+              className="input"
+              type="number"
+              min={0}
+              max={400}
+              placeholder="any"
+              value={minBpm}
+              onChange={(e) => editRange("min", e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="muted">Max BPM</span>
+            <input
+              className="input"
+              type="number"
+              min={0}
+              max={400}
+              placeholder="any"
+              value={maxBpm}
+              onChange={(e) => editRange("max", e.target.value)}
+            />
           </label>
           <label className="field">
             <span className="muted">Duration (min)</span>

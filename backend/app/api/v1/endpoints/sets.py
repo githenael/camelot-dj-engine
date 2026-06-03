@@ -33,6 +33,9 @@ def plan_set(body: SetPlanRequest, db: Session = Depends(get_db)) -> SetPlanResp
             start_track_id=body.start_track_id,
             start_genre=body.start_genre,
             end_genre=body.end_genre,
+            genre=body.genre,
+            min_bpm=body.min_bpm,
+            max_bpm=body.max_bpm,
             duration_minutes=body.duration_minutes,
             curve=body.curve,
         )
