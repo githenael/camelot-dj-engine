@@ -30,7 +30,24 @@
 - Integration tests against ephemeral Postgres (testcontainers).
 - Structured logging + request tracing.
 
-## UX
+## UI/UX overhaul — DJ-suited aesthetic (epic)
+Goal: move from a generic "cards in boxes" layout to a tactile, DJ-native feel.
+- Tracks as **vinyl records**: circular discs with a label center showing
+  title/artist, key/BPM around the rim; subtle spin/hover motion.
+- **Distinct Library vs Live identities**: Library = browse/crate-digging feel
+  (grid of records, filters, sort); Live = a "booth" feel (decks as spinning
+  platters, the mix anchor as a center console, suggestions as a queue).
+- Camelot **color wheel** coding for keys (standard 12A/12B color map) on discs,
+  pills, and the harmonic bars.
+- Deck/platter visualization for active tracks; cue suggestion "drops the needle".
+- Motion/feedback: animated score bars, transition-quality glow, drag-to-deck.
+- Accessibility: keep text legible on discs; honor reduced-motion; keyboard nav.
+- Responsive: discs reflow to a list on small screens.
+- Foundation work: design tokens/theme, a reusable `<VinylTrack>` component,
+  optional Tailwind or CSS-module cleanup before the visual pass.
+
+## UX (smaller items)
 - Richer library browser (filter by BPM/key/genre, sort, playlists view).
-- Now-playing "deck" UI; drag-to-queue; waveform stub.
+- Drag-to-queue; waveform stub.
 - Show data source / provenance per track in the UI.
+- Toasts/empty/loading states polish.

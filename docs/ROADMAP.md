@@ -72,6 +72,15 @@ Represent what is happening live and make it the recommendation input.
 
 ---
 
+## Cross-cutting track: UI/UX & design  [ ]
+Not a phase — runs alongside features. Goal: a DJ-native aesthetic, not generic
+cards. Tracks shown as **vinyl records** (circular, label center), distinct
+**Library vs Live** identities, Camelot color-wheel key coding, deck/platter
+visuals, and motion/feedback. Full scope in BACKLOG.md ("UI/UX overhaul"). Can be
+scheduled as its own milestone once a feature phase is in a good place.
+
+---
+
 ## Status summary
 - Foundations (Phases 1, 2) complete; Rekordbox/Serato import+export (6, 7)
   substantially complete.
