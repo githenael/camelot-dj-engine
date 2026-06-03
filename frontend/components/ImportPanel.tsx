@@ -31,9 +31,6 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
   return (
     <div className="card">
       <h2>1 · Import library</h2>
-      <p className="muted" style={{ marginTop: 0 }}>
-        Upload a Rekordbox XML or Serato/MIK CSV export.
-      </p>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input

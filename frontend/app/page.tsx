@@ -23,7 +23,6 @@ export default function Home() {
   const [intent, setIntent] = useState<Intent | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hiddenCount, setHiddenCount] = useState(0);
 
   // Live-mode deck slots (null = empty). The booth is a read-only mirror: the
   // live-sync layer populates these from "what's playing" in your DJ software.
@@ -43,7 +42,6 @@ export default function Home() {
       // they can't be played, so they shouldn't be pickable or suggested.
       const all = await listTracks();
       const playable = all.filter((t) => t.available);
-      setHiddenCount(all.length - playable.length);
       setTracks(playable);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the backend.");
@@ -81,19 +79,6 @@ export default function Home() {
     <div className={`container mode-${mode}`}>
       <header className="header">
         <h1>Camelot · DJ Transition Engine</h1>
-        <p>
-          {mode === "library"
-            ? "Pick the track that's playing — get the 5 best next songs, scored by harmonic mixing, tempo, energy, and genre."
-            : mode === "live"
-              ? "Build a live mix state across up to 4 decks — get next-track suggestions that update as the set progresses."
-              : "Plan a full set journey — choose a vibe or BPM range, a length, and an energy curve."}
-        </p>
-        {hiddenCount > 0 && (
-          <p className="muted" style={{ marginTop: -6, fontSize: 12 }}>
-            {hiddenCount} track{hiddenCount === 1 ? "" : "s"} hidden — file not found
-            (plug the drive back in to restore).
-          </p>
-        )}
         <div className="tabs" role="tablist">
           <button
             role="tab"
@@ -192,7 +177,7 @@ export default function Home() {
           {loading && <p className="muted">Scoring transitions…</p>}
 
           {!selected && !error && (
-            <div className="empty">Select a track to see recommendations.</div>
+            <div className="empty">Select a track.</div>
           )}
 
           {!loading &&
@@ -201,9 +186,7 @@ export default function Home() {
             ))}
 
           {selected && !loading && recs.length === 0 && !error && (
-            <div className="empty">
-              No other tracks in this library to recommend yet.
-            </div>
+            <div className="empty">No other tracks to suggest.</div>
           )}
         </div>
         )}

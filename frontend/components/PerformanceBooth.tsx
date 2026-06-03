@@ -208,11 +208,6 @@ export function PerformanceBooth({
               : ""}
           </span>
         )}
-        {!syncOn && (
-          <span className="muted">
-            Mirror what&apos;s playing in your DJ software into the decks.
-          </span>
-        )}
         {liveError && <span className="error">{liveError}</span>}
       </div>
 
@@ -231,7 +226,7 @@ export function PerformanceBooth({
             </div>
           ) : (
             <div className="muted" style={{ marginTop: 2 }}>
-              Go live to mirror what&apos;s playing in your DJ software.
+              —
             </div>
           )}
         </div>
@@ -275,9 +270,7 @@ export function PerformanceBooth({
             )}
           </div>
 
-          {active.length === 0 && (
-            <div className="empty">Go live to get next-track suggestions.</div>
-          )}
+          {active.length === 0 && <div className="empty">—</div>}
           {active.length > 0 &&
             recs.map((item) => (
               <RecommendationCard key={item.track.id} item={item} />

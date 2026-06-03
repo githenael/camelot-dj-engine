@@ -42,7 +42,7 @@ export function TrackPicker({
 
       <div className="vinyl-grid">
         {filtered.length === 0 && (
-          <p className="muted">No tracks. Import a library to get started.</p>
+          <p className="muted">No tracks.</p>
         )}
         {filtered.slice(0, 60).map((t) => (
           <VinylTrack
