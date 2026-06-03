@@ -204,7 +204,8 @@ export function PerformanceBooth({
           onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
         >
           <option value="simulator">Simulator (auto-DJ)</option>
-          <option value="file">Now-playing file (Rekordbox/Serato bridge)</option>
+          <option value="serato">Serato (live history)</option>
+          <option value="file">Now-playing file (bridge)</option>
         </select>
         {syncOn && liveInfo && (
           <span className="muted">

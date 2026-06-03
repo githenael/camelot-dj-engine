@@ -57,6 +57,7 @@ def parse_now_playing(data: dict[str, Any]) -> LiveSnapshot:
                     key=(str(item["key"]) if item.get("key") else None),
                     playing=bool(item.get("playing", True)),
                     track_id=_as_int(item.get("track_id")),
+                    path=(str(item["path"]) if item.get("path") else None),
                 )
             )
     return LiveSnapshot(source=source, decks=decks)

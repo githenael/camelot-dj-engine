@@ -68,14 +68,18 @@ Represent what is happening live and make it the recommendation input.
   tracks, and a single in-process **session** (`LiveSessionService`)
 - [x] **Simulator** source: zero-dependency auto-DJ that drives the booth live
   (greedy set built with the recommendation engine) — demo + test fixture
+- [x] **Serato live history** source: reads the newest
+  `_Serato_/History/Sessions/*.session` directly (deck/path/title/artist/BPM/key
+  from reverse-engineered `adat` fields) — real, no extra hardware
 - [x] **Now-playing file** source: universal JSON contract any DJ-software bridge
   can write (`~/.camelot/now_playing.json`), local-first
+- [x] **Path-based matching**: resolve reported decks to library tracks by file
+  path (exact + basename) before title/artist
 - [x] API: `POST /live/start`, `POST /live/stop`, `GET /live/state`
 - [x] Booth **Live-sync**: toggle + source select + 2.5s polling auto-populates
   the deck slots; live recommendations follow automatically
-- [ ] First-party bridges that feed the file source: Serato history watcher and
-  Rekordbox **Pro DJ Link** listener (contract in
-  [`local-first-and-integrations.md`](local-first-and-integrations.md))
+- [ ] Rekordbox **Pro DJ Link** bridge (needs CDJs / PERFORMANCE mode; contract
+  in [`local-first-and-integrations.md`](local-first-and-integrations.md))
 - [ ] WebSocket/SSE push instead of polling; persisted session timeline
 
 ## Phase 9 - Personalization  [ ]

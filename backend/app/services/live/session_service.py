@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.live import (
     LiveSource,
     NowPlayingFileSource,
+    SeratoHistorySource,
     SimulatorSource,
 )
 from app.core.live.state import DeckSignal
@@ -24,7 +25,7 @@ from app.repositories.track_repository import TrackRepository
 from app.services.live.matcher import TrackMatcher
 from app.services.recommendation_service import _to_features
 
-SOURCE_KINDS = ("simulator", "file")
+SOURCE_KINDS = ("simulator", "file", "serato")
 
 
 class LibraryNotFoundError(LookupError):
@@ -95,6 +96,9 @@ class LiveSessionService:
                 start_id=start_track_id,
                 interval_seconds=interval_seconds,
             )
+        elif source_kind == "serato":
+            # file_path optionally overrides the History/Sessions directory.
+            source = SeratoHistorySource(file_path or None)
         else:  # "file"
             path = file_path or str(Path(get_settings().data_dir) / "now_playing.json")
             source = NowPlayingFileSource(path)

@@ -8,7 +8,7 @@ from app.schemas.track import TrackOut
 
 
 class StartLiveRequest(BaseModel):
-    source: Literal["simulator", "file"] = "simulator"
+    source: Literal["simulator", "file", "serato"] = "simulator"
     library_id: int
     interval_seconds: float = Field(default=20.0, ge=2.0, le=600.0)
     start_track_id: int | None = None

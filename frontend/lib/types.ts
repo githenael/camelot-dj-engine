@@ -79,7 +79,7 @@ export interface MixRecommendationResponse {
   recommendations: RecommendationItem[];
 }
 
-export type LiveSourceKind = "simulator" | "file";
+export type LiveSourceKind = "simulator" | "file" | "serato";
 
 export interface StartLiveRequest {
   source: LiveSourceKind;

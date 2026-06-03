@@ -20,6 +20,7 @@ class DeckSignal:
     key: str | None = None  # camelot or musical key as reported by the source
     playing: bool = True
     track_id: int | None = None  # set when the source already knows the track
+    path: str | None = None  # file path as reported (best match key when present)
 
 
 @dataclass(frozen=True)

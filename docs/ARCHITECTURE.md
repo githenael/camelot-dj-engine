@@ -71,6 +71,7 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
 - `core/serato_format.py` — pure tag codec for Serato binary files.
 - `core/live/` — pure live deck-awareness: `state.py` (`DeckSignal`,
   `LiveSnapshot`) and `sources/` (`base.LiveSource`, `simulator.SimulatorSource`,
+  `serato_history.SeratoHistorySource` + `parse_session`/`current_decks`,
   `now_playing_file.NowPlayingFileSource` + `parse_now_playing`).
 - `services/parsers/` — `RekordboxParser` (XML), `SeratoParser` (CSV + binary),
   `serato_binary.py` (database V2 + crate read/write), `base.py` (`ParsedTrack`).

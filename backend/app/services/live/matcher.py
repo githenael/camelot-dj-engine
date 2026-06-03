@@ -20,23 +20,46 @@ def _norm(value: str | None) -> str:
     return _NON_ALNUM.sub(" ", value.lower()).strip()
 
 
+def _basename(path: str | None) -> str:
+    if not path:
+        return ""
+    return path.replace("\\", "/").rstrip("/").split("/")[-1].lower()
+
+
 class TrackMatcher:
     def __init__(self, tracks: list[Track]):
         self._by_id: dict[int, Track] = {}
         self._by_title_artist: dict[str, list[Track]] = {}
         self._by_title: dict[str, list[Track]] = {}
+        self._by_path: dict[str, Track] = {}
+        self._by_basename: dict[str, list[Track]] = {}
         for t in tracks:
             self._by_id[t.id] = t
             self._by_title.setdefault(_norm(t.title), []).append(t)
             key = f"{_norm(t.title)}|{_norm(t.artist)}"
             self._by_title_artist.setdefault(key, []).append(t)
+            for p in (t.file_path, t.source_track_id):
+                if p:
+                    self._by_path[p.lstrip("/")] = t
+                    self._by_basename.setdefault(_basename(p), []).append(t)
 
     def match(self, signal: DeckSignal) -> Track | None:
         if signal.track_id is not None and signal.track_id in self._by_id:
             return self._by_id[signal.track_id]
+
+        # File path is the most reliable signal when a source reports it.
+        if signal.path:
+            exact = self._by_path.get(signal.path.lstrip("/"))
+            if exact is not None:
+                return exact
+            base = self._by_basename.get(_basename(signal.path))
+            if base:
+                return base[0] if len(base) == 1 else min(
+                    base, key=lambda t: self._distance(t, signal)
+                )
+
         if not signal.title:
             return None
-
         title = _norm(signal.title)
         ta = f"{title}|{_norm(signal.artist)}"
         candidates = self._by_title_artist.get(ta) or self._by_title.get(title)

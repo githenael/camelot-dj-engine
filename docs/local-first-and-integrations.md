@@ -59,6 +59,17 @@ returns the result. Two sources ship today:
 - **Simulator** (`source: "simulator"`) — a zero-dependency auto-DJ that walks
   the library using the recommendation engine. Great for demos and tests; needs
   no DJ hardware or software.
+- **Serato live history** (`source: "serato"`) — Camelot reads the newest
+  `_Serato_/History/Sessions/*.session` file directly (default
+  `~/Music/_Serato_/History/Sessions`, overridable). Serato appends/updates the
+  active session as you play, so polling it gives near-real-time deck state with
+  **no extra hardware** — just Serato DJ. Each played row (`oent` -> `adat`)
+  carries deck number, file path, title, artist, BPM, key, and start/end times
+  (field ids reverse-engineered against real sessions; see
+  [`serato_history.py`](../backend/app/core/live/sources/serato_history.py)).
+  Rows whose end time is unset are treated as on-air; otherwise the most recent
+  row per deck is shown. **Tip:** import your Serato library into Camelot
+  (`_Serato_` local import) so history rows match by file path.
 - **Now-playing file** (`source: "file"`) — Camelot tails a JSON file (default
   `~/.camelot/now_playing.json`) and mirrors it. This is the **integration
   contract** any bridge can target:
@@ -79,18 +90,14 @@ returns the result. Two sources ship today:
 
 ### Bridges (next)
 
-Decoupling Camelot from any single vendor protocol means a bridge just writes
-the file above. Planned first-party bridges:
+The file contract lets any external bridge feed Camelot without app changes:
 
-- **Serato history watcher** — tail `_Serato_/History/Sessions/*.session` (same
-  tag container as `database V2`) and emit the most recently played track.
 - **Rekordbox Pro DJ Link** — listen on the CDJ/Rekordbox network (the
   `prolink`/StagelinQ-style protocol) for real-time deck/track/beat state. This
   is the only real-time signal Rekordbox exposes without a private API, and it
-  requires CDJs or Rekordbox in PERFORMANCE mode on the network.
-
-Both are out-of-process adapters, so they can ship as optional scripts without
-adding heavy dependencies to the core app.
+  requires CDJs or Rekordbox in PERFORMANCE mode on the network. Out-of-process
+  adapter that writes `now_playing.json` (so it can ship as an optional script
+  without adding heavy deps to the core app).
 
 ## Desktop packaging (recommendation)
 

@@ -10,21 +10,28 @@
   in-process `LiveSessionService` exposed via `POST /live/start`, `POST
   /live/stop`, `GET /live/state`. The booth polls `state` (~2.5s) and mirrors
   decks into the existing fixed slots, so live recommendations follow for free.
-- Decision: Ship two sources now — a **Simulator** (zero-dependency auto-DJ that
-  drives the booth live and doubles as a deterministic test fixture) and a
-  **now-playing JSON file** source that defines a universal contract any bridge
-  can write (`~/.camelot/now_playing.json`).
-- Decision: Defer **Rekordbox/Serato real-time capture** to out-of-process
-  bridges that write the file contract — Rekordbox needs **Pro DJ Link** (CDJs /
-  PERFORMANCE mode on the network; no private DB API), and Serato exposes live
-  state only via history-session files. Keeping them as adapters avoids heavy,
-  fragile dependencies in the core app and keeps the engine vendor-neutral.
+- Decision: Ship three sources — a **Simulator** (zero-dependency auto-DJ that
+  drives the booth live and doubles as a deterministic test fixture), a **Serato
+  live history** source (reads the newest `_Serato_/History/Sessions/*.session`
+  directly), and a **now-playing JSON file** source that defines a universal
+  contract any bridge can write (`~/.camelot/now_playing.json`).
+- Decision: For Serato, read the history session files directly as a built-in
+  source (the backend is local) rather than via an out-of-process bridge — it
+  needs only Serato DJ, no hardware. The `adat` field ids (deck=31, path=2,
+  title=6, artist=7, bpm=15, key=51, start=28, end=29) were reverse-engineered
+  against real session files and round-tripped in tests. Add **path-based
+  matching** to `TrackMatcher` since session rows carry the file path.
+- Decision: Defer **Rekordbox real-time capture** to an out-of-process **Pro DJ
+  Link** bridge that writes the file contract — Rekordbox exposes no private DB
+  API and needs CDJs / PERFORMANCE mode on the network. Keeping it an adapter
+  avoids heavy, fragile deps in the core and keeps the engine vendor-neutral.
 - Rationale: A vendor-neutral `LiveSource` makes the hard, hardware-dependent
   integrations a data-source swap, not an app rewrite, while the simulator gives
   a genuinely working, demoable, testable live experience today. Polling (vs.
   WebSocket) is the smallest reliable first step; SSE/WS push is a later upgrade.
-- Status: adopted (engine + 2 sources + API + booth Live-sync + tests). Real
-  Rekordbox/Serato bridges and push transport remain open in Phase 8.
+- Status: adopted (engine + 3 sources incl. real Serato + path matching + API +
+  booth Live-sync + tests). Rekordbox Pro DJ Link bridge and push transport
+  remain open in Phase 8.
 
 ## 2026-06-03 - Introduce `MixState` as the recommendation input (Phase 4 before Phase 3)
 - Decision: Make `MixState -> Recommendation` the core abstraction now, ahead of

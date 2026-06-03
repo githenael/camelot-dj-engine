@@ -115,6 +115,82 @@ class TestMatcher:
 
         assert m.match(DeckSignal(deck=1, title="Unknown thing")) is None
 
+    def test_match_by_path_then_basename(self):
+        t = Track(
+            id=5,
+            library_id=1,
+            title="Whatever",
+            file_path="/Volumes/MUSIC/house/track.mp3",
+        )
+        m = TrackMatcher([t])
+        from app.core.live.state import DeckSignal
+
+        # exact path wins even with a different reported title
+        assert m.match(DeckSignal(deck=1, title="x", path="/Volumes/MUSIC/house/track.mp3")) is t
+        # basename fallback when the volume prefix differs
+        assert m.match(DeckSignal(deck=1, title="x", path="/Users/me/track.mp3")) is t
+
+
+# ---------------------------------------------------------- serato history ---
+class TestSeratoHistory:
+    def _entries(self):
+        from app.core.live.sources.serato_history import SessionEntry
+
+        return [
+            SessionEntry(deck=1, title="First", artist="A", bpm=124.0, key="8A",
+                         path="/Volumes/M/a.mp3", start=100, end=200),
+            SessionEntry(deck=2, title="Second", artist="B", bpm=126.0, key="9A",
+                         path="/Volumes/M/b.mp3", start=180, end=0),
+        ]
+
+    def test_round_trip_parse(self):
+        from app.core.live.sources.serato_history import encode_session, parse_session
+
+        parsed = parse_session(encode_session(self._entries()))
+        assert len(parsed) == 2
+        assert parsed[0].title == "First" and parsed[0].deck == 1
+        assert parsed[0].bpm == 124.0 and parsed[0].key == "8A"
+        assert parsed[1].artist == "B" and parsed[1].end == 0
+        assert parsed[1].path == "/Volumes/M/b.mp3"
+
+    def test_current_decks_prefers_on_air(self):
+        from app.core.live.sources.serato_history import current_decks
+
+        decks = current_decks(self._entries())
+        # only the on-air row (end == 0) is "playing"
+        playing = [d for d in decks if d.playing]
+        assert len(playing) == 1 and playing[0].title == "Second"
+
+    def test_current_decks_closed_session_shows_recent(self):
+        from app.core.live.sources.serato_history import SessionEntry, current_decks
+
+        closed = [
+            SessionEntry(deck=1, title="Old", start=10, end=20),
+            SessionEntry(deck=2, title="Recent", start=30, end=40),
+        ]
+        decks = current_decks(closed)
+        titles = {d.title for d in decks}
+        assert "Recent" in titles
+        assert all(not d.playing for d in decks)  # nothing on-air
+
+    def test_source_empty_when_no_dir(self, tmp_path):
+        from app.core.live.sources.serato_history import SeratoHistorySource
+
+        src = SeratoHistorySource(tmp_path / "nope")
+        assert src.poll().decks == []
+
+    def test_source_reads_newest_session(self, tmp_path):
+        from app.core.live.sources.serato_history import (
+            SeratoHistorySource,
+            encode_session,
+        )
+
+        (tmp_path / "1.session").write_bytes(encode_session(self._entries()))
+        src = SeratoHistorySource(tmp_path)
+        snap = src.poll()
+        assert snap.source == "serato"
+        assert any(d.title == "Second" for d in snap.decks)
+
 
 # --------------------------------------------------------------- endpoints ---
 def _import(client, serato_csv):
