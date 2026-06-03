@@ -79,7 +79,10 @@ fn main() {
         .run(|app_handle, event| {
             if let RunEvent::Exit = event {
                 let state: State<SidecarState> = app_handle.state();
-                if let Some(child) = state.0.lock().unwrap().take() {
+                // Take the child out (releasing the lock) before killing it so
+                // the MutexGuard temporary doesn't outlive this block.
+                let child = state.0.lock().unwrap().take();
+                if let Some(child) = child {
                     let _ = child.kill();
                 }
             }
