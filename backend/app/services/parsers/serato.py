@@ -1,7 +1,9 @@
-"""Parser for Serato CSV exports (and Mixed In Key style CSVs).
+"""Parser for Serato libraries: CSV exports (and Mixed In Key style CSVs) plus
+native binary files (``database V2`` and ``.crate``).
 
 Serato/MIK CSVs vary in column naming, so we resolve columns by a set of
-aliases rather than fixed positions.
+aliases rather than fixed positions. Binary files are delegated to
+:mod:`app.services.parsers.serato_binary`.
 """
 from __future__ import annotations
 
@@ -9,6 +11,11 @@ import csv
 import io
 
 from app.services.parsers.base import LibraryParser, ParsedTrack, ParseResult
+from app.services.parsers.serato_binary import (
+    is_serato_binary,
+    parse_serato_crate,
+    parse_serato_database,
+)
 
 # Map canonical field -> accepted header names (lowercased).
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -31,7 +38,9 @@ class SeratoParser(LibraryParser):
     source = "serato"
 
     def can_parse(self, raw: bytes, filename: str | None) -> bool:
-        if filename and filename.lower().endswith(".csv"):
+        if is_serato_binary(raw):
+            return True
+        if filename and filename.lower().endswith((".csv", ".crate")):
             return True
         head = raw[:512].lstrip().lower()
         # Heuristic: comma-separated header containing typical columns, not XML.
@@ -40,6 +49,29 @@ class SeratoParser(LibraryParser):
         return b"," in head and (b"name" in head or b"artist" in head or b"bpm" in head)
 
     def parse(self, raw: bytes, filename: str | None = None) -> ParseResult:
+        if is_serato_binary(raw):
+            return self._parse_binary(raw, filename)
+        return self._parse_csv(raw, filename)
+
+    def _parse_binary(self, raw: bytes, filename: str | None) -> ParseResult:
+        result = ParseResult(name=filename or "Serato import")
+        tracks = parse_serato_database(raw)
+        if tracks:
+            result.tracks = tracks
+            return result
+        # No database tracks -> this is likely a standalone .crate (paths only),
+        # which lacks the metadata needed to recommend transitions.
+        paths = parse_serato_crate(raw)
+        if paths:
+            result.warnings.append(
+                f"This Serato crate references {len(paths)} tracks but has no "
+                "metadata. Import the Serato 'database V2' file for BPM/key/genre."
+            )
+        else:
+            result.warnings.append("Unrecognized Serato binary file.")
+        return result
+
+    def _parse_csv(self, raw: bytes, filename: str | None = None) -> ParseResult:
         result = ParseResult(name=filename or "Serato import")
         text = raw.decode("utf-8-sig", errors="replace")
         reader = csv.DictReader(io.StringIO(text))

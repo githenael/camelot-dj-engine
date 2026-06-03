@@ -55,3 +55,13 @@ def rekordbox_xml() -> bytes:
 @pytest.fixture
 def serato_csv() -> bytes:
     return (FIXTURES / "serato_sample.csv").read_bytes()
+
+
+@pytest.fixture
+def serato_database() -> bytes:
+    return (FIXTURES / "serato_database_v2").read_bytes()
+
+
+@pytest.fixture
+def serato_crate() -> bytes:
+    return (FIXTURES / "serato_sample.crate").read_bytes()
