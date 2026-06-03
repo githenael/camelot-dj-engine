@@ -17,6 +17,18 @@
   BPM/energy averaged across active decks (target-overridable); key/genre from
   the primary (highest) deck; active decks excluded from candidates.
 
+## 2026-06-03 - Live assistant re-scores on state change (no polling)
+- Decision: The Live assistant (Phase 5) re-fetches `/recommendations/mix`
+  whenever the active decks or intent change (with request cancellation), plus a
+  manual Refresh. No timed polling, because the candidate library is static
+  server-side; "live" means reactive to mix-state changes.
+- Decision: Cue-to-deck appends the chosen track as a new active deck (capped at
+  4, FIFO when full), so picking a suggestion advances the MixState and triggers
+  the next round of suggestions.
+- Rationale: Honest behavior given current data; WebSocket push + a persisted
+  session timeline are deferred to the rest of Phase 5 / Phase 8.
+- Status: adopted.
+
 ## 2026-06-03 - Project-memory docs are canonical and uppercase
 - Decision: Maintain `ROADMAP.md`, `ARCHITECTURE.md`, `DECISIONS.md`,
   `BACKLOG.md` under `docs/`. Consolidated the former lowercase `roadmap.md` /

@@ -91,6 +91,12 @@ and `Intent` profiles, producing a 0–100 confidence plus ranked reasons.
 (BPM mean / primary key & energy, with optional target overrides), excludes
 active-deck tracks from candidates, then reuses the same scorers.
 
+### Frontend modes
+The UI has two modes. **Library** is the single-track flow
+(`GET /recommendations/{id}`). **Live assistant** (`LiveAssistant.tsx`) drives a
+client-side `MixState` of 1-4 decks and calls `POST /recommendations/mix`,
+re-scoring whenever decks/intent change; cueing a suggestion advances the mix.
+
 ## 7. Local-first & integrations
 
 See [`local-first-and-integrations.md`](local-first-and-integrations.md). SQLite

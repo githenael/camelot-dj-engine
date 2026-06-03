@@ -8,14 +8,34 @@ import { TrackPicker } from "@/components/TrackPicker";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
 import { ExportPanel } from "@/components/ExportPanel";
+import { LiveAssistant } from "@/components/LiveAssistant";
+
+const MAX_DECKS = 4;
+type Mode = "library" | "live";
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [mode, setMode] = useState<Mode>("library");
   const [selected, setSelected] = useState<Track | null>(null);
   const [recs, setRecs] = useState<RecommendationItem[]>([]);
   const [intent, setIntent] = useState<Intent | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Live-mode mix state: ordered active decks (last = the deck we mix from).
+  const [decks, setDecks] = useState<Track[]>([]);
+
+  const addDeck = useCallback((t: Track) => {
+    setDecks((d) => {
+      if (d.some((x) => x.id === t.id)) return d;
+      return d.length >= MAX_DECKS ? [...d.slice(1), t] : [...d, t];
+    });
+  }, []);
+  const removeDeck = useCallback(
+    (id: number) => setDecks((d) => d.filter((x) => x.id !== id)),
+    []
+  );
+  const clearDecks = useCallback(() => setDecks([]), []);
 
   const refreshTracks = useCallback(async () => {
     try {
@@ -55,23 +75,60 @@ export default function Home() {
   return (
     <div className="container">
       <header className="header">
-        <h1>DJ Transition Intelligence Engine</h1>
+        <h1>Camelot · DJ Transition Engine</h1>
         <p>
-          Pick the track that&apos;s playing — get the 5 best next songs, scored by
-          harmonic mixing, tempo, energy, and genre.
+          {mode === "library"
+            ? "Pick the track that's playing — get the 5 best next songs, scored by harmonic mixing, tempo, energy, and genre."
+            : "Build a live mix state across up to 4 decks — get next-track suggestions that update as the set progresses."}
         </p>
+        <div className="tabs" role="tablist">
+          <button
+            role="tab"
+            aria-selected={mode === "library"}
+            className={`tab ${mode === "library" ? "active" : ""}`}
+            onClick={() => setMode("library")}
+          >
+            Library
+          </button>
+          <button
+            role="tab"
+            aria-selected={mode === "live"}
+            className={`tab ${mode === "live" ? "active" : ""}`}
+            onClick={() => setMode("live")}
+          >
+            Live assistant
+          </button>
+        </div>
       </header>
 
       <div className="grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <ImportPanel onImported={refreshTracks} />
-          <TrackPicker
-            tracks={tracks}
-            selectedId={selected?.id ?? null}
-            onSelect={setSelected}
-          />
+          {mode === "library" ? (
+            <TrackPicker
+              tracks={tracks}
+              selectedId={selected?.id ?? null}
+              onSelect={setSelected}
+            />
+          ) : (
+            <TrackPicker
+              tracks={tracks}
+              selectedId={null}
+              activeIds={decks.map((d) => d.id)}
+              onSelect={addDeck}
+              title="2 · Add to mix"
+            />
+          )}
         </div>
 
+        {mode === "live" ? (
+          <LiveAssistant
+            decks={decks}
+            onRemoveDeck={removeDeck}
+            onCue={addDeck}
+            onClear={clearDecks}
+          />
+        ) : (
         <div>
           <div
             className="row"
@@ -132,6 +189,7 @@ export default function Home() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

@@ -36,12 +36,16 @@ Represent what is happening live and make it the recommendation input.
   scorers; single-active-track case matches the existing `recommend(seed)`
 - [x] API: `POST /api/v1/recommendations/mix`
 - [ ] Persisted/session MixState with a timeline (currently a per-request model)
-- [ ] Frontend wiring (lands with the Phase 5 live panel)
+- [x] Frontend wiring (Live assistant, Phase 5)
 
-## Phase 5 - Live DJ Assistant  [ ]
-- [ ] Side-panel live recommendation UI
-- [ ] Current-state display + live refresh
-- [ ] Explanations in the live panel
+## Phase 5 - Live DJ Assistant  [~]  <-- CURRENT MILESTONE
+- [x] Live assistant view (Library/Live mode toggle)
+- [x] Current mix-state display: 1-4 active decks + derived "mixing toward" anchor
+- [x] Live recommendation updates: re-scores on every deck/intent change; manual Refresh
+- [x] Cue-to-deck flow advances the mix; per-signal bars + reasons explanations
+- [x] Export the live set (decks + suggestions) to Rekordbox/Serato
+- [ ] Persisted session timeline / WebSocket push (next)
+- [ ] Auto-advance from real deck state (depends on Phase 8)
 
 ## Phase 6 - Rekordbox Integration  [~]
 - [x] XML import
@@ -71,9 +75,9 @@ Represent what is happening live and make it the recommendation input.
 ## Status summary
 - Foundations (Phases 1, 2) complete; Rekordbox/Serato import+export (6, 7)
   substantially complete.
-- **Phase 4 backend/API landed**: `MixState` is now the recommendation input
-  (`POST /api/v1/recommendations/mix`); the single-track path is the one-deck
-  case. Chosen over Phase 3 because it is the core architecture Set Planning and
-  the Live Assistant build on (see DECISIONS.md).
-- Next: Phase 5 frontend live panel on top of the new endpoint, then Phase 3
+- **Phase 4 landed**: `MixState` is the recommendation input
+  (`POST /api/v1/recommendations/mix`); the single-track path is the one-deck case.
+- **Phase 5 (core) landed**: a Live assistant UI drives `MixState` across 1-4
+  decks with live re-scoring, explanations, cue-to-deck, and set export.
+- Next: persisted session timeline + push updates (rest of Phase 5), then Phase 3
   (Set Planning) as a search over MixState transitions.

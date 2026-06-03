@@ -15,7 +15,17 @@ function confidenceColor(c: number): string {
   return "var(--bad)";
 }
 
-export function RecommendationCard({ item }: { item: RecommendationItem }) {
+export function RecommendationCard({
+  item,
+  onCue,
+  cueLabel = "Cue to deck",
+  cueDisabled = false,
+}: {
+  item: RecommendationItem;
+  onCue?: (track: RecommendationItem["track"]) => void;
+  cueLabel?: string;
+  cueDisabled?: boolean;
+}) {
   const { track, confidence, components, reasons } = item;
   return (
     <div className="rec">
@@ -32,11 +42,23 @@ export function RecommendationCard({ item }: { item: RecommendationItem }) {
             {track.energy && <span className="pill">Energy {track.energy}</span>}
           </div>
         </div>
-        <div className="confidence">
-          <div className="num" style={{ color: confidenceColor(confidence) }}>
-            {confidence}
+        <div className="row" style={{ gap: 14, alignItems: "flex-start" }}>
+          {onCue && (
+            <button
+              className="btn btn-sm"
+              onClick={() => onCue(track)}
+              disabled={cueDisabled}
+              title="Load this track onto a deck and advance the mix"
+            >
+              {cueLabel}
+            </button>
+          )}
+          <div className="confidence">
+            <div className="num" style={{ color: confidenceColor(confidence) }}>
+              {confidence}
+            </div>
+            <div className="lbl">confidence</div>
           </div>
-          <div className="lbl">confidence</div>
         </div>
       </div>
 

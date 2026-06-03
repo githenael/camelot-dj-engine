@@ -18,6 +18,7 @@ out/
 npm-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.tsbuildinfo
 
 # Build artifacts
 dist/

@@ -55,3 +55,26 @@ export interface RecommendationResponse {
   seed: Track;
   recommendations: RecommendationItem[];
 }
+
+export interface MixAnchor {
+  bpm: number | null;
+  camelot: string | null;
+  energy: number | null;
+  genre: string | null;
+}
+
+export interface MixStateRequest {
+  active_track_ids: number[];
+  intent?: Intent;
+  limit?: number;
+  target_bpm?: number;
+  target_camelot?: string;
+  target_energy?: number;
+}
+
+export interface MixRecommendationResponse {
+  active_tracks: Track[];
+  anchor: MixAnchor;
+  intent: Intent | null;
+  recommendations: RecommendationItem[];
+}

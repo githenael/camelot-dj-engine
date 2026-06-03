@@ -16,12 +16,17 @@ export function TrackPicker({
   tracks,
   selectedId,
   onSelect,
+  title = "2 · Now playing",
+  activeIds,
 }: {
   tracks: Track[];
   selectedId: number | null;
   onSelect: (t: Track) => void;
+  title?: string;
+  activeIds?: number[];
 }) {
   const [query, setQuery] = useState("");
+  const active = new Set(activeIds ?? (selectedId !== null ? [selectedId] : []));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,7 +40,7 @@ export function TrackPicker({
 
   return (
     <div className="card">
-      <h2>2 · Now playing</h2>
+      <h2>{title}</h2>
       <input
         className="input"
         placeholder="Search by title or artist…"
@@ -50,7 +55,7 @@ export function TrackPicker({
         {filtered.map((t) => (
           <button
             key={t.id}
-            className={`track-item ${t.id === selectedId ? "active" : ""}`}
+            className={`track-item ${active.has(t.id) ? "active" : ""}`}
             onClick={() => onSelect(t)}
           >
             <div className="track-title">{t.title}</div>

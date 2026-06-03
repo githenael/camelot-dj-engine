@@ -2,6 +2,8 @@ import type {
   ExportFormat,
   ImportSummary,
   Intent,
+  MixRecommendationResponse,
+  MixStateRequest,
   RecommendationResponse,
   Track,
 } from "./types";
@@ -53,6 +55,19 @@ export async function getRecommendations(
   url.searchParams.set("limit", String(limit));
   if (intent) url.searchParams.set("intent", intent);
   return handle<RecommendationResponse>(await fetch(url.toString()));
+}
+
+export async function getMixRecommendations(
+  body: MixStateRequest,
+  signal?: AbortSignal
+): Promise<MixRecommendationResponse> {
+  const res = await fetch(`${API_URL}/api/v1/recommendations/mix`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  return handle<MixRecommendationResponse>(res);
 }
 
 export async function exportPlaylist(
