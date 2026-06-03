@@ -61,6 +61,12 @@ export default function Home() {
     []
   );
 
+  // Live sync mirrors "what's playing" wholesale into the deck slots.
+  const syncDecks = useCallback(
+    (next: (Track | null)[]) => setSlots(next),
+    []
+  );
+
   const refreshTracks = useCallback(async () => {
     try {
       setTracks(await listTracks());
@@ -139,10 +145,12 @@ export default function Home() {
         <PerformanceBooth
           slots={slots}
           tracks={tracks}
+          libraryId={tracks[0]?.library_id ?? null}
           onLoadDeck={loadDeck}
           onAdd={addDeck}
           onRemoveDeck={removeDeck}
           onClear={clearDecks}
+          onSyncDecks={syncDecks}
         />
       ) : (
       <div className="grid">

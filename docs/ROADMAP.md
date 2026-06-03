@@ -41,7 +41,7 @@ Represent what is happening live and make it the recommendation input.
 - [ ] Persisted/session MixState with a timeline (currently a per-request model)
 - [x] Frontend wiring (Live assistant, Phase 5)
 
-## Phase 5 - Live DJ Assistant  [~]  <-- CURRENT MILESTONE
+## Phase 5 - Live DJ Assistant  [~]
 - [x] Live assistant view (Library/Live mode toggle)
 - [x] Current mix-state display: 1-4 active decks + derived "mixing toward" anchor
 - [x] Live recommendation updates: re-scores on every deck/intent change; manual Refresh
@@ -62,9 +62,21 @@ Represent what is happening live and make it the recommendation input.
 - [ ] Session history ingestion
 - [ ] Deck awareness
 
-## Phase 8 - Real-Time Deck Awareness  [ ]
-- [ ] Detect active tracks / deck state
-- [ ] Maintain MixState automatically (session monitoring; audio fallback)
+## Phase 8 - Real-Time Deck Awareness  [~]  <-- CURRENT MILESTONE
+- [x] Pluggable **live-source engine**: `LiveSource.poll() -> LiveSnapshot`
+  (`app/core/live/`), a fuzzy **matcher** resolving reported decks to library
+  tracks, and a single in-process **session** (`LiveSessionService`)
+- [x] **Simulator** source: zero-dependency auto-DJ that drives the booth live
+  (greedy set built with the recommendation engine) — demo + test fixture
+- [x] **Now-playing file** source: universal JSON contract any DJ-software bridge
+  can write (`~/.camelot/now_playing.json`), local-first
+- [x] API: `POST /live/start`, `POST /live/stop`, `GET /live/state`
+- [x] Booth **Live-sync**: toggle + source select + 2.5s polling auto-populates
+  the deck slots; live recommendations follow automatically
+- [ ] First-party bridges that feed the file source: Serato history watcher and
+  Rekordbox **Pro DJ Link** listener (contract in
+  [`local-first-and-integrations.md`](local-first-and-integrations.md))
+- [ ] WebSocket/SSE push instead of polling; persisted session timeline
 
 ## Phase 9 - Personalization  [ ]
 - [ ] Track transition history, favorites, energy preferences

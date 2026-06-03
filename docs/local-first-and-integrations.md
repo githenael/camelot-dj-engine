@@ -48,6 +48,50 @@ Serato uses a tag-based binary format (see [`backend/app/core/serato_format.py`]
 - **Limitation:** Serato has no public write API; dropping a `.crate` is the
   standard, reliable way to round-trip a playlist back in.
 
+## Live deck sync (Phase 8)
+
+Camelot can mirror "what's playing" in your DJ software into the booth's decks,
+so recommendations track your live mix. The engine is **source-pluggable**: a
+`LiveSource.poll()` returns a snapshot of decks (title/artist/bpm/key/playing),
+the matcher resolves each to a library track, and `GET /api/v1/live/state`
+returns the result. Two sources ship today:
+
+- **Simulator** (`source: "simulator"`) — a zero-dependency auto-DJ that walks
+  the library using the recommendation engine. Great for demos and tests; needs
+  no DJ hardware or software.
+- **Now-playing file** (`source: "file"`) — Camelot tails a JSON file (default
+  `~/.camelot/now_playing.json`) and mirrors it. This is the **integration
+  contract** any bridge can target:
+
+  ```json
+  {
+    "source": "serato",
+    "decks": [
+      {"deck": 1, "title": "Strobe", "artist": "deadmau5",
+       "bpm": 128.0, "key": "8A", "playing": true},
+      {"deck": 2, "title": "Opus", "artist": "Eric Prydz", "playing": false}
+    ]
+  }
+  ```
+
+  `track_id` may be supplied to bypass fuzzy matching; otherwise tracks are
+  resolved by normalized title+artist with bpm/key tie-breaking.
+
+### Bridges (next)
+
+Decoupling Camelot from any single vendor protocol means a bridge just writes
+the file above. Planned first-party bridges:
+
+- **Serato history watcher** — tail `_Serato_/History/Sessions/*.session` (same
+  tag container as `database V2`) and emit the most recently played track.
+- **Rekordbox Pro DJ Link** — listen on the CDJ/Rekordbox network (the
+  `prolink`/StagelinQ-style protocol) for real-time deck/track/beat state. This
+  is the only real-time signal Rekordbox exposes without a private API, and it
+  requires CDJs or Rekordbox in PERFORMANCE mode on the network.
+
+Both are out-of-process adapters, so they can ship as optional scripts without
+adding heavy dependencies to the core app.
+
 ## Desktop packaging (recommendation)
 
 For this phase Camelot runs as a **local web server** (FastAPI + Next.js on

@@ -1,8 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getMixRecommendations } from "@/lib/api";
-import type { Intent, MixAnchor, RecommendationItem, Track } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  getLiveState,
+  getMixRecommendations,
+  startLiveSession,
+  stopLiveSession,
+} from "@/lib/api";
+import type {
+  Intent,
+  LiveDeck,
+  LiveSourceKind,
+  MixAnchor,
+  RecommendationItem,
+  Track,
+} from "@/lib/types";
 import { Deck } from "@/components/Deck";
 import { BrowserTable } from "@/components/BrowserTable";
 import { RecommendationCard } from "@/components/RecommendationCard";
@@ -10,21 +22,26 @@ import { IntentSelector } from "@/components/IntentSelector";
 import { ExportPanel } from "@/components/ExportPanel";
 
 const SLOTS = 4;
+const LIVE_POLL_MS = 2500;
 
 export function PerformanceBooth({
   slots,
   tracks,
+  libraryId,
   onLoadDeck,
   onAdd,
   onRemoveDeck,
   onClear,
+  onSyncDecks,
 }: {
   slots: (Track | null)[];
   tracks: Track[];
+  libraryId: number | null;
   onLoadDeck: (index: number, track: Track) => void;
   onAdd: (track: Track) => void;
   onRemoveDeck: (index: number) => void;
   onClear: () => void;
+  onSyncDecks: (next: (Track | null)[]) => void;
 }) {
   const [intent, setIntent] = useState<Intent | "">("");
   const [recs, setRecs] = useState<RecommendationItem[]>([]);
@@ -32,6 +49,18 @@ export function PerformanceBooth({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
+
+  // ----- live sync -----
+  const [syncOn, setSyncOn] = useState(false);
+  const [sourceKind, setSourceKind] = useState<LiveSourceKind>("simulator");
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveInfo, setLiveInfo] = useState<{
+    source: string;
+    updatedAt: string;
+    unmatched: number;
+  } | null>(null);
+  const syncRef = useRef(onSyncDecks);
+  syncRef.current = onSyncDecks;
 
   const active = useMemo(() => slots.filter(Boolean) as Track[], [slots]);
   const activeIds = useMemo(() => new Set(active.map((t) => t.id)), [active]);
@@ -88,8 +117,111 @@ export function PerformanceBooth({
     [tracks, onLoadDeck]
   );
 
+  // Live sync: start a backend session and poll deck state, mirroring it into
+  // the booth's slots. A future Rekordbox/Serato bridge feeds the same endpoint.
+  useEffect(() => {
+    if (!syncOn) return;
+    if (libraryId == null) {
+      setLiveError("Import a library before going live.");
+      setSyncOn(false);
+      return;
+    }
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let cancelled = false;
+    const ctrl = new AbortController();
+
+    function applyState(decks: LiveDeck[], source: string) {
+      const next: (Track | null)[] = Array(SLOTS).fill(null);
+      let unmatched = 0;
+      for (const d of decks) {
+        if (d.track) {
+          const idx = Math.min(SLOTS - 1, Math.max(0, d.deck - 1));
+          next[idx] = d.track;
+        } else if (d.reported.title) {
+          unmatched += 1;
+        }
+      }
+      syncRef.current(next);
+      setLiveInfo({
+        source,
+        updatedAt: new Date().toLocaleTimeString(),
+        unmatched,
+      });
+    }
+
+    (async () => {
+      try {
+        setLiveError(null);
+        const started = await startLiveSession({
+          source: sourceKind,
+          library_id: libraryId,
+          interval_seconds: 20,
+        });
+        if (cancelled) return;
+        applyState(started.decks, started.source ?? sourceKind);
+        timer = setInterval(async () => {
+          try {
+            const state = await getLiveState(ctrl.signal);
+            if (!cancelled && state.active) {
+              applyState(state.decks, state.source ?? sourceKind);
+            }
+          } catch (e) {
+            if (e instanceof DOMException && e.name === "AbortError") return;
+            setLiveError(e instanceof Error ? e.message : "Live poll failed.");
+          }
+        }, LIVE_POLL_MS);
+      } catch (e) {
+        if (!cancelled) {
+          setLiveError(e instanceof Error ? e.message : "Could not go live.");
+          setSyncOn(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+      if (timer) clearInterval(timer);
+      stopLiveSession().catch(() => {});
+    };
+  }, [syncOn, sourceKind, libraryId]);
+
   return (
     <div className="booth">
+      <div className="live-bar">
+        <button
+          className={`live-toggle ${syncOn ? "on" : ""}`}
+          onClick={() => setSyncOn((v) => !v)}
+          disabled={libraryId == null}
+        >
+          <span className="live-dot" />
+          {syncOn ? "LIVE" : "Go live"}
+        </button>
+        <select
+          className="select live-source"
+          value={sourceKind}
+          disabled={syncOn}
+          onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
+        >
+          <option value="simulator">Simulator (auto-DJ)</option>
+          <option value="file">Now-playing file (Rekordbox/Serato bridge)</option>
+        </select>
+        {syncOn && liveInfo && (
+          <span className="muted">
+            ◉ synced from {liveInfo.source} · {liveInfo.updatedAt}
+            {liveInfo.unmatched > 0
+              ? ` · ${liveInfo.unmatched} not in library`
+              : ""}
+          </span>
+        )}
+        {!syncOn && (
+          <span className="muted">
+            Mirror what&apos;s playing in your DJ software into the decks.
+          </span>
+        )}
+        {liveError && <span className="error">{liveError}</span>}
+      </div>
+
       <div className="booth-bar">
         <div>
           <div className="label">

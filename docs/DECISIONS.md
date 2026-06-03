@@ -3,6 +3,29 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-06-03 - Live-sync engine: pluggable sources + file contract (Phase 8)
+- Decision: Implement live deck awareness as a **pluggable source** engine
+  (`app/core/live/`): a `LiveSource.poll() -> LiveSnapshot` contract, a fuzzy
+  `TrackMatcher` that resolves reported decks to library tracks, and a single
+  in-process `LiveSessionService` exposed via `POST /live/start`, `POST
+  /live/stop`, `GET /live/state`. The booth polls `state` (~2.5s) and mirrors
+  decks into the existing fixed slots, so live recommendations follow for free.
+- Decision: Ship two sources now — a **Simulator** (zero-dependency auto-DJ that
+  drives the booth live and doubles as a deterministic test fixture) and a
+  **now-playing JSON file** source that defines a universal contract any bridge
+  can write (`~/.camelot/now_playing.json`).
+- Decision: Defer **Rekordbox/Serato real-time capture** to out-of-process
+  bridges that write the file contract — Rekordbox needs **Pro DJ Link** (CDJs /
+  PERFORMANCE mode on the network; no private DB API), and Serato exposes live
+  state only via history-session files. Keeping them as adapters avoids heavy,
+  fragile dependencies in the core app and keeps the engine vendor-neutral.
+- Rationale: A vendor-neutral `LiveSource` makes the hard, hardware-dependent
+  integrations a data-source swap, not an app rewrite, while the simulator gives
+  a genuinely working, demoable, testable live experience today. Polling (vs.
+  WebSocket) is the smallest reliable first step; SSE/WS push is a later upgrade.
+- Status: adopted (engine + 2 sources + API + booth Live-sync + tests). Real
+  Rekordbox/Serato bridges and push transport remain open in Phase 8.
+
 ## 2026-06-03 - Introduce `MixState` as the recommendation input (Phase 4 before Phase 3)
 - Decision: Make `MixState -> Recommendation` the core abstraction now, ahead of
   Set Planning, by adding a `MixState`/`ActiveTrack` model and a

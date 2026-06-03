@@ -2,11 +2,13 @@ import type {
   ExportFormat,
   ImportSummary,
   Intent,
+  LiveStateResponse,
   MixRecommendationResponse,
   MixStateRequest,
   RecommendationResponse,
   SetPlanRequest,
   SetPlanResponse,
+  StartLiveRequest,
   Track,
 } from "./types";
 
@@ -83,6 +85,31 @@ export async function planSet(
     signal,
   });
   return handle<SetPlanResponse>(res);
+}
+
+export async function startLiveSession(
+  body: StartLiveRequest
+): Promise<LiveStateResponse> {
+  const res = await fetch(`${API_URL}/api/v1/live/start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return handle<LiveStateResponse>(res);
+}
+
+export async function stopLiveSession(): Promise<LiveStateResponse> {
+  return handle<LiveStateResponse>(
+    await fetch(`${API_URL}/api/v1/live/stop`, { method: "POST" })
+  );
+}
+
+export async function getLiveState(
+  signal?: AbortSignal
+): Promise<LiveStateResponse> {
+  return handle<LiveStateResponse>(
+    await fetch(`${API_URL}/api/v1/live/state`, { signal })
+  );
 }
 
 export async function exportPlaylist(

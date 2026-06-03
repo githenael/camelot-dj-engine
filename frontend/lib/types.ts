@@ -79,6 +79,41 @@ export interface MixRecommendationResponse {
   recommendations: RecommendationItem[];
 }
 
+export type LiveSourceKind = "simulator" | "file";
+
+export interface StartLiveRequest {
+  source: LiveSourceKind;
+  library_id: number;
+  interval_seconds?: number;
+  start_track_id?: number;
+  file_path?: string;
+}
+
+export interface ReportedDeck {
+  deck: number;
+  title: string | null;
+  artist: string | null;
+  bpm: number | null;
+  key: string | null;
+  playing: boolean;
+}
+
+export interface LiveDeck {
+  deck: number;
+  playing: boolean;
+  matched: boolean;
+  reported: ReportedDeck;
+  track: Track | null;
+}
+
+export interface LiveStateResponse {
+  active: boolean;
+  source: string | null;
+  source_kind: LiveSourceKind | null;
+  library_id: number | null;
+  decks: LiveDeck[];
+}
+
 export type EnergyCurve = "build" | "peak" | "wave" | "cooldown" | "steady";
 
 export interface SetPlanRequest {

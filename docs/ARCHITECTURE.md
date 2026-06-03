@@ -69,6 +69,9 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
 - `core/planning/` — pure set planner: `energy_curve.py` (curve modeling) and
   `planner.py` (`plan_set` beam search reusing the transition scorer).
 - `core/serato_format.py` — pure tag codec for Serato binary files.
+- `core/live/` — pure live deck-awareness: `state.py` (`DeckSignal`,
+  `LiveSnapshot`) and `sources/` (`base.LiveSource`, `simulator.SimulatorSource`,
+  `now_playing_file.NowPlayingFileSource` + `parse_now_playing`).
 - `services/parsers/` — `RekordboxParser` (XML), `SeratoParser` (CSV + binary),
   `serato_binary.py` (database V2 + crate read/write), `base.py` (`ParsedTrack`).
 - `services/serato_library.py` — read a local `_Serato_` folder (db + crates).
@@ -76,7 +79,10 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
 - `services/recommendation_service.py` — DB <-> engine bridge.
 - `services/export/` — Rekordbox XML + Serato crate writers + `ExportService`.
 - `services/set_planner_service.py` — DB <-> set planner bridge.
-- `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`, `sets`.
+- `services/live/` — `matcher.TrackMatcher` (reported deck -> stored track) and
+  `session_service.LiveSessionService` (one active session per process).
+- `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`,
+  `sets`, `live`.
 
 ## 5. Data model
 
@@ -102,9 +108,11 @@ as a vinyl-record grid. **Live assistant** is a Rekordbox/Serato-style
 (spinning `Platter.tsx` jog wheels, `Waveform.tsx` strips, BPM/key/time) fed by a
 `BrowserTable.tsx` collection via **drag-to-deck** (HTML5 DnD) or click-to-load.
 The decks form a client-side `MixState` (fixed slots, last = MASTER/primary) and
-call `POST /recommendations/mix`, re-scoring whenever decks/intent change. These
-deck slots are the surface a future Rekordbox/Serato live-sync (Phase 8) will
-drive automatically. **Set planner** (`SetPlanner.tsx`) calls `POST /sets/plan`
+call `POST /recommendations/mix`, re-scoring whenever decks/intent change. A
+**Live-sync** toggle starts a backend session (`POST /live/start`) and polls
+`GET /live/state` (~2.5s), mirroring "what's playing" into the same deck slots —
+so live recommendations follow automatically. **Set planner**
+(`SetPlanner.tsx`) calls `POST /sets/plan`
 and renders the sequence, per-step transitions, an energy-curve chart, and export.
 
 ## 7. Local-first & integrations
