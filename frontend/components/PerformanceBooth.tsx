@@ -30,11 +30,13 @@ export function PerformanceBooth({
   slots,
   tracks,
   libraryId,
+  backendError,
   onSyncDecks,
 }: {
   slots: (Track | null)[];
   tracks: Track[];
   libraryId: number | null;
+  backendError?: string | null;
   onSyncDecks: (next: (Track | null)[]) => void;
 }) {
   const [intent, setIntent] = useState<Intent | "">("");
@@ -187,10 +189,20 @@ export function PerformanceBooth({
           className={`live-toggle ${syncOn ? "on" : ""}`}
           onClick={() => setSyncOn((v) => !v)}
           disabled={libraryId == null}
+          title={
+            libraryId == null
+              ? backendError ?? "Import a library before going live."
+              : undefined
+          }
         >
           <span className="live-dot" />
           {syncOn ? "LIVE" : "Go live"}
         </button>
+        {libraryId == null && (
+          <span className="error">
+            {backendError ?? "Import a library before going live."}
+          </span>
+        )}
         <select
           className="select live-source"
           value={sourceKind}

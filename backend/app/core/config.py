@@ -22,7 +22,11 @@ class Settings(BaseSettings):
     database_url: str = ""
 
     # Comma-separated list of allowed CORS origins for the frontend.
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = (
+        "http://localhost:3000,"
+        "tauri://localhost,"
+        "http://tauri.localhost"
+    )
 
     # Default recommendation tuning (overridable per-request).
     weight_bpm: float = 0.30

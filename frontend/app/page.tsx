@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getRecommendations, listTracks } from "@/lib/api";
-import type { Intent, RecommendationItem, Track } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getRecommendations, listLibraries, listTracks } from "@/lib/api";
+import { fetchWithRetry, pickLibraryId } from "@/lib/libraries";
+import type { Intent, Library, RecommendationItem, Track } from "@/lib/types";
 import { ImportPanel } from "@/components/ImportPanel";
 import { LibraryManager } from "@/components/LibraryManager";
 import { TrackPicker } from "@/components/TrackPicker";
@@ -16,6 +17,7 @@ const MAX_DECKS = 4;
 type Mode = "library" | "live" | "plan";
 
 export default function Home() {
+  const [libraries, setLibraries] = useState<Library[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [mode, setMode] = useState<Mode>("library");
   const [selected, setSelected] = useState<Track | null>(null);
@@ -38,15 +40,26 @@ export default function Home() {
 
   const refreshTracks = useCallback(async () => {
     try {
+      setError(null);
+      const [libs, all] = await Promise.all([
+        fetchWithRetry(() => listLibraries()),
+        fetchWithRetry(() => listTracks()),
+      ]);
+      setLibraries(libs);
       // Hide tracks whose audio file is missing (e.g. unplugged USB / deleted) —
       // they can't be played, so they shouldn't be pickable or suggested.
-      const all = await listTracks();
-      const playable = all.filter((t) => t.available);
-      setTracks(playable);
+      setTracks(all.filter((t) => t.available));
     } catch (e) {
+      setLibraries([]);
+      setTracks([]);
       setError(e instanceof Error ? e.message : "Could not reach the backend.");
     }
   }, []);
+
+  const liveLibraryId = useMemo(
+    () => pickLibraryId(libraries, tracks, "serato"),
+    [libraries, tracks]
+  );
 
   useEffect(() => {
     refreshTracks();
@@ -111,7 +124,8 @@ export default function Home() {
         <PerformanceBooth
           slots={slots}
           tracks={tracks}
-          libraryId={tracks[0]?.library_id ?? null}
+          libraryId={liveLibraryId}
+          backendError={error}
           onSyncDecks={syncDecks}
         />
       ) : (
@@ -129,7 +143,7 @@ export default function Home() {
         </div>
 
         {mode === "plan" ? (
-          <SetPlanner tracks={tracks} />
+          <SetPlanner tracks={tracks} libraryId={liveLibraryId} />
         ) : (
         <div>
           <div

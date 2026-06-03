@@ -157,3 +157,20 @@ Built and verified end-to-end on macOS 15 (Apple Silicon, `aarch64-apple-darwin`
 **Only remaining gap: the bundle is unsigned/un-notarized** (see Code signing
 above). Gatekeeper will warn on first open; right-click → Open, or sign with a
 Developer ID, to distribute.
+
+## Troubleshooting: “Go live” disabled in Camelot.app
+
+The Live assistant enables **Go live** when Camelot knows at least one library
+(from `GET /api/v1/libraries`), not only when track rows are loaded. The UI also
+retries API calls for a few seconds while the PyInstaller sidecar starts.
+
+If the button stays disabled (stop-sign cursor):
+
+1. Confirm the sidecar is up: `curl -s http://127.0.0.1:8420/health` →
+   `{"status":"ok"}` (or check Console.app / stderr for `[camelot-server]` logs).
+2. Confirm libraries exist: `curl -s http://127.0.0.1:8420/api/v1/libraries`.
+3. Rebuild the static export after frontend changes:
+   `make frontend-export` then `make desktop-build`.
+4. CORS: the WebView origin is `tauri://localhost`; the sidecar and default
+   backend settings must allow it (see `backend/desktop_sidecar.py` and
+   `app/core/config.py`).

@@ -30,8 +30,13 @@ const PRESETS: Preset[] = [
   { key: "dnb", label: "Drum & bass", min: 165, max: 175 },
 ];
 
-export function SetPlanner({ tracks }: { tracks: Track[] }) {
-  const libraryId = tracks[0]?.library_id ?? null;
+export function SetPlanner({
+  tracks,
+  libraryId,
+}: {
+  tracks: Track[];
+  libraryId: number | null;
+}) {
 
   const [preset, setPreset] = useState("any");
   const [minBpm, setMinBpm] = useState<string>("");
