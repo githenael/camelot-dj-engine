@@ -16,6 +16,10 @@
 - Persisted/session MixState with timeline (timeInSet, history) (Phases 5, 8).
 - Live recommendation refresh + side-panel UI (Phase 5).
 - Deck/session monitoring for Rekordbox & Serato; audio fallback (Phase 8).
+- **True played/pitched BPM** via Pro DJ Link real-time telemetry (Serato history
+  is catalog-only). Show live tempo + pitch % on each deck.
+- Beat-accurate countdown using live position/length from Pro DJ Link instead of
+  the current start-time estimate.
 
 ## Integrations
 - Rekordbox track history / session ingestion.

@@ -1079,6 +1079,55 @@ a {
   border-color: color-mix(in srgb, var(--mood) 50%, var(--glass-border));
 }
 
+/* Live (synced) deck status + countdown warnings */
+.deck-status {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.deck-status.on {
+  color: #46e0a8;
+}
+
+.deck-time.warn {
+  color: #ff5c7a;
+  font-weight: 800;
+}
+
+.deck-switch {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #08101a;
+  background: #ff5c7a;
+  border-radius: 4px;
+  padding: 2px 6px;
+  animation: live-pulse 1.1s ease-in-out infinite;
+}
+
+/* keep the eject button hard-right even when SWITCH SOON is shown */
+.deck-panel .deck-switch + .deck-x {
+  margin-left: 8px;
+}
+
+.deck-panel.ending {
+  border-color: color-mix(in srgb, #ff5c7a 55%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px color-mix(in srgb, #ff5c7a 30%, transparent),
+    0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-switch {
+    animation: none;
+  }
+}
+
 .deck-drop {
   flex: 1;
   display: flex;

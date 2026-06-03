@@ -143,6 +143,7 @@ def current_decks(entries: list[SessionEntry], *, max_decks: int = 4) -> list[De
             key=e.key,
             playing=not e.end,
             path=e.path,
+            started_at=e.start or None,
         )
         for i, e in enumerate(sorted(chosen, key=lambda e: e.deck))
     ]

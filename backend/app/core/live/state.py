@@ -21,6 +21,7 @@ class DeckSignal:
     playing: bool = True
     track_id: int | None = None  # set when the source already knows the track
     path: str | None = None  # file path as reported (best match key when present)
+    started_at: int | None = None  # unix seconds the track went on-air (for countdown)
 
 
 @dataclass(frozen=True)

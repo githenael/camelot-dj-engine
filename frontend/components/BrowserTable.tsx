@@ -19,10 +19,12 @@ export function BrowserTable({
   tracks,
   activeIds,
   onLoad,
+  readOnly = false,
 }: {
   tracks: Track[];
   activeIds: Set<number>;
   onLoad: (t: Track) => void;
+  readOnly?: boolean;
 }) {
   const [q, setQ] = useState("");
 
@@ -60,7 +62,7 @@ export function BrowserTable({
               <th>Artist</th>
               <th className="c-energy">Energy</th>
               <th className="c-time">Time</th>
-              <th className="c-load" />
+              {!readOnly && <th className="c-load" />}
             </tr>
           </thead>
           <tbody>
@@ -68,11 +70,13 @@ export function BrowserTable({
               <tr
                 key={t.id}
                 className={activeIds.has(t.id) ? "loaded" : ""}
-                draggable
-                onDragStart={(e) =>
-                  e.dataTransfer.setData(DRAG_TYPE, String(t.id))
+                draggable={!readOnly}
+                onDragStart={
+                  readOnly
+                    ? undefined
+                    : (e) => e.dataTransfer.setData(DRAG_TYPE, String(t.id))
                 }
-                onDoubleClick={() => onLoad(t)}
+                onDoubleClick={readOnly ? undefined : () => onLoad(t)}
               >
                 <td className="c-num">{i + 1}</td>
                 <td className="c-key">
@@ -90,16 +94,18 @@ export function BrowserTable({
                 <td className="cell-dim">{t.artist ?? "—"}</td>
                 <td className="c-energy">{t.energy ? `E${t.energy}` : "—"}</td>
                 <td className="c-time cell-dim">{fmtTime(t.duration_seconds)}</td>
-                <td className="c-load">
-                  <button
-                    className="load-btn"
-                    onClick={() => onLoad(t)}
-                    aria-label={`Load ${t.title} to a deck`}
-                    title="Load to next free deck"
-                  >
-                    ▸
-                  </button>
-                </td>
+                {!readOnly && (
+                  <td className="c-load">
+                    <button
+                      className="load-btn"
+                      onClick={() => onLoad(t)}
+                      aria-label={`Load ${t.title} to a deck`}
+                      title="Load to next free deck"
+                    >
+                      ▸
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

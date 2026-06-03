@@ -3,6 +3,22 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-06-03 - Live mode: read-only when synced + countdown; no played BPM
+- Decision: When Live-sync is active the decks are driven by the source (Serato),
+  so all manual queueing is removed — recommendation "Load" buttons, browser
+  load/drag, and deck eject are hidden. Suggestions become informational (you
+  queue in Serato; Camelot mirrors and advises). Manual loading stays available
+  when sync is off (simulator/manual exploration).
+- Decision: Add a per-deck **time-remaining countdown** driven by the on-air
+  start time (`DeckSignal.started_at`, from Serato `adat` field 28) plus the
+  matched track's length, ticking client-side; warn ("SWITCH SOON") under 30s.
+  It is explicitly an estimate (original tempo, play-from-start assumed).
+- Decision: Do **not** synthesize a "played BPM". Serato history records only the
+  tagged catalog BPM (integer, no pitch); true pitched tempo requires Pro DJ Link
+  real-time telemetry. Live mode shows catalog BPM and defers played BPM to the
+  Pro DJ Link bridge rather than guessing.
+- Status: adopted (frontend gating + countdown; backend `started_at` plumbing).
+
 ## 2026-06-03 - Live-sync engine: pluggable sources + file contract (Phase 8)
 - Decision: Implement live deck awareness as a **pluggable source** engine
   (`app/core/live/`): a `LiveSource.poll() -> LiveSnapshot` contract, a fuzzy

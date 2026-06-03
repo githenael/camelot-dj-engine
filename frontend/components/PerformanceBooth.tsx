@@ -59,6 +59,10 @@ export function PerformanceBooth({
     updatedAt: string;
     unmatched: number;
   } | null>(null);
+  // Per-slot live metadata (start time + playing) so decks can count down.
+  const [liveMeta, setLiveMeta] = useState<
+    ({ startedAt: number | null; playing: boolean } | null)[]
+  >([]);
   const syncRef = useRef(onSyncDecks);
   syncRef.current = onSyncDecks;
 
@@ -132,16 +136,20 @@ export function PerformanceBooth({
 
     function applyState(decks: LiveDeck[], source: string) {
       const next: (Track | null)[] = Array(SLOTS).fill(null);
+      const meta: ({ startedAt: number | null; playing: boolean } | null)[] =
+        Array(SLOTS).fill(null);
       let unmatched = 0;
       for (const d of decks) {
         if (d.track) {
           const idx = Math.min(SLOTS - 1, Math.max(0, d.deck - 1));
           next[idx] = d.track;
+          meta[idx] = { startedAt: d.started_at, playing: d.playing };
         } else if (d.reported.title) {
           unmatched += 1;
         }
       }
       syncRef.current(next);
+      setLiveMeta(meta);
       setLiveInfo({
         source,
         updatedAt: new Date().toLocaleTimeString(),
@@ -182,6 +190,7 @@ export function PerformanceBooth({
       cancelled = true;
       ctrl.abort();
       if (timer) clearInterval(timer);
+      setLiveMeta([]);
       stopLiveSession().catch(() => {});
     };
   }, [syncOn, sourceKind, libraryId]);
@@ -251,7 +260,7 @@ export function PerformanceBooth({
           >
             {loading ? "Scoring…" : "Refresh"}
           </button>
-          {active.length > 0 && (
+          {active.length > 0 && !syncOn && (
             <button className="linkbtn" onClick={onClear}>
               Clear all
             </button>
@@ -266,6 +275,9 @@ export function PerformanceBooth({
             index={i}
             track={slots[i] ?? null}
             primary={i === primaryIndex}
+            synced={syncOn}
+            liveStartedAt={liveMeta[i]?.startedAt ?? null}
+            livePlaying={liveMeta[i]?.playing}
             onRemove={() => onRemoveDeck(i)}
             onDropId={(id) => dropOnDeck(i, id)}
           />
@@ -302,7 +314,7 @@ export function PerformanceBooth({
                 key={item.track.id}
                 item={item}
                 cueLabel="Load ▸"
-                onCue={onAdd}
+                onCue={syncOn ? undefined : onAdd}
                 cueDisabled={active.length >= SLOTS}
               />
             ))}
@@ -311,7 +323,12 @@ export function PerformanceBooth({
           )}
         </div>
 
-        <BrowserTable tracks={tracks} activeIds={activeIds} onLoad={onAdd} />
+        <BrowserTable
+          tracks={tracks}
+          activeIds={activeIds}
+          onLoad={onAdd}
+          readOnly={syncOn}
+        />
       </div>
     </div>
   );

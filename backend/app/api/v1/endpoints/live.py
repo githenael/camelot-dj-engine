@@ -33,6 +33,7 @@ def _to_response(state: LiveState) -> LiveStateResponse:
                 deck=d.signal.deck,
                 playing=d.signal.playing,
                 matched=d.track is not None,
+                started_at=d.signal.started_at,
                 reported=ReportedDeck(
                     deck=d.signal.deck,
                     title=d.signal.title,

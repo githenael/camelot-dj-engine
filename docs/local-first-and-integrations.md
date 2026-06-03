@@ -78,15 +78,27 @@ returns the result. Two sources ship today:
   {
     "source": "serato",
     "decks": [
-      {"deck": 1, "title": "Strobe", "artist": "deadmau5",
-       "bpm": 128.0, "key": "8A", "playing": true},
+      {"deck": 1, "title": "Strobe", "artist": "deadmau5", "bpm": 128.0,
+       "key": "8A", "playing": true, "started_at": 1780508821},
       {"deck": 2, "title": "Opus", "artist": "Eric Prydz", "playing": false}
     ]
   }
   ```
 
   `track_id` may be supplied to bypass fuzzy matching; otherwise tracks are
-  resolved by normalized title+artist with bpm/key tie-breaking.
+  resolved by `path` (exact + basename), then normalized title+artist with
+  bpm/key tie-breaking. `started_at` (unix seconds the track went on-air) is
+  optional and drives the booth's time-remaining countdown.
+
+### Limitations of file-based sync
+
+- **No live/pitched BPM.** Serato history (and this contract) carry the *tagged*
+  catalog BPM, not the deck's current pitch-adjusted tempo. True played BPM needs
+  real-time deck telemetry (Rekordbox/CDJ **Pro DJ Link**), which is the planned
+  bridge. Camelot therefore shows catalog BPM in live mode.
+- **Countdown is an estimate.** Time-remaining = track length − (now − start),
+  so it assumes the original tempo and a play-from-start; large pitch shifts,
+  loops, or cueing mid-track will skew it.
 
 ### Bridges (next)
 

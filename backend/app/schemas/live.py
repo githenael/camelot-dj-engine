@@ -30,6 +30,7 @@ class LiveDeckOut(BaseModel):
     deck: int
     playing: bool
     matched: bool
+    started_at: int | None = None  # unix seconds the track went on-air
     reported: ReportedDeck
     track: TrackOut | None = None
 

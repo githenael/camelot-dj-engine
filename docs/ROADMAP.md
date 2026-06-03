@@ -78,9 +78,21 @@ Represent what is happening live and make it the recommendation input.
 - [x] API: `POST /live/start`, `POST /live/stop`, `GET /live/state`
 - [x] Booth **Live-sync**: toggle + source select + 2.5s polling auto-populates
   the deck slots; live recommendations follow automatically
+- [x] **Read-only when synced**: decks are Serato-driven, so manual queue/load/
+  drag/eject is hidden (you queue in Serato, Camelot mirrors + suggests)
+- [x] **Time-remaining countdown** per deck (start time + track length) with a
+  "SWITCH SOON" warning under 30s
 - [ ] Rekordbox **Pro DJ Link** bridge (needs CDJs / PERFORMANCE mode; contract
-  in [`local-first-and-integrations.md`](local-first-and-integrations.md))
+  in [`local-first-and-integrations.md`](local-first-and-integrations.md)). Also
+  the only path to **true played/pitched BPM** (Serato history is catalog-only).
 - [ ] WebSocket/SSE push instead of polling; persisted session timeline
+
+## Phase 11 - Desktop packaging  [ ]
+- [ ] Ship Camelot as a launchable app (no manual `localhost`): bundle the
+  Next.js UI + FastAPI backend behind one window. **Tauri** preferred (system
+  WebView + Rust shell) with the Python backend as a **PyInstaller sidecar**;
+  Electron is the heavier fallback. See
+  [`local-first-and-integrations.md`](local-first-and-integrations.md).
 
 ## Phase 9 - Personalization  [ ]
 - [ ] Track transition history, favorites, energy preferences

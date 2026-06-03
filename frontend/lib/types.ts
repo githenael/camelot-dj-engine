@@ -102,6 +102,7 @@ export interface LiveDeck {
   deck: number;
   playing: boolean;
   matched: boolean;
+  started_at: number | null;
   reported: ReportedDeck;
   track: Track | null;
 }
