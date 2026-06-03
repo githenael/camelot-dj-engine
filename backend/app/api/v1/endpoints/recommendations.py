@@ -6,7 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.core import recommendation as engine
+from app.models.track import Track
 from app.schemas.recommendation import (
+    MixAnchor,
+    MixRecommendationResponse,
+    MixStateRequest,
     RecommendationItem,
     RecommendationResponse,
     ScoreComponents,
@@ -18,6 +22,26 @@ from app.services.recommendation_service import (
 )
 
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
+
+
+def _to_items(
+    paired: list[tuple[Track, engine.Recommendation]],
+) -> list[RecommendationItem]:
+    return [
+        RecommendationItem(
+            track=TrackOut.model_validate(track),
+            confidence=rec.confidence,
+            score=round(rec.score, 4),
+            components=ScoreComponents(
+                bpm=round(rec.components.bpm, 4),
+                harmonic=round(rec.components.harmonic, 4),
+                energy=round(rec.components.energy, 4),
+                genre=round(rec.components.genre, 4),
+            ),
+            reasons=rec.reasons,
+        )
+        for track, rec in paired
+    ]
 
 
 @router.get("/{track_id}", response_model=RecommendationResponse)
@@ -53,19 +77,40 @@ def get_recommendations(
     except TrackNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    items = [
-        RecommendationItem(
-            track=TrackOut.model_validate(track),
-            confidence=rec.confidence,
-            score=round(rec.score, 4),
-            components=ScoreComponents(
-                bpm=round(rec.components.bpm, 4),
-                harmonic=round(rec.components.harmonic, 4),
-                energy=round(rec.components.energy, 4),
-                genre=round(rec.components.genre, 4),
-            ),
-            reasons=rec.reasons,
+    return RecommendationResponse(
+        seed=TrackOut.model_validate(seed),
+        recommendations=_to_items(paired),
+    )
+
+
+@router.post("/mix", response_model=MixRecommendationResponse)
+def recommend_for_mix_state(
+    body: MixStateRequest,
+    db: Session = Depends(get_db),
+) -> MixRecommendationResponse:
+    """Recommend the next track for a live mix (1-4 active decks + intent)."""
+    service = RecommendationService(db)
+    try:
+        mix, active, paired = service.recommend_for_mixstate(
+            body.active_track_ids,
+            intent=body.intent,
+            limit=body.limit,
+            target_bpm=body.target_bpm,
+            target_camelot=body.target_camelot,
+            target_energy=body.target_energy,
         )
-        for track, rec in paired
-    ]
-    return RecommendationResponse(seed=TrackOut.model_validate(seed), recommendations=items)
+    except TrackNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    anchor = mix.anchor()
+    return MixRecommendationResponse(
+        active_tracks=[TrackOut.model_validate(t) for t in active],
+        anchor=MixAnchor(
+            bpm=round(anchor.bpm, 2) if anchor.bpm is not None else None,
+            camelot=anchor.camelot,
+            energy=anchor.energy,
+            genre=anchor.genre,
+        ),
+        intent=body.intent,
+        recommendations=_to_items(paired),
+    )

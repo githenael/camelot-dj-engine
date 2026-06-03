@@ -35,15 +35,7 @@ class RecommendationService:
         candidate_features = [_to_features(c) for c in candidates]
         by_id = {c.id: c for c in candidates}
 
-        # Precedence: explicit weights win; otherwise an intent profile supplies
-        # weights; otherwise fall back to the configured defaults.
-        if weights is None and intent is None:
-            weights = engine.Weights(
-                bpm=self.settings.weight_bpm,
-                harmonic=self.settings.weight_harmonic,
-                energy=self.settings.weight_energy,
-                genre=self.settings.weight_genre,
-            )
+        weights = self._resolve_weights(weights, intent)
 
         recs = engine.recommend(
             seed_features,
@@ -54,6 +46,67 @@ class RecommendationService:
         )
         paired = [(by_id[r.track.id], r) for r in recs]
         return seed, paired
+
+    def recommend_for_mixstate(
+        self,
+        active_track_ids: list[int],
+        *,
+        intent: engine.Intent | None = None,
+        limit: int = 5,
+        target_bpm: float | None = None,
+        target_camelot: str | None = None,
+        target_energy: int | None = None,
+    ) -> tuple[engine.MixState, list[Track], list[tuple[Track, engine.Recommendation]]]:
+        """Recommend the next track given a live ``MixState`` (1-4 active decks).
+
+        The candidate pool is drawn from the primary deck's library. All active
+        decks are excluded from the results.
+        """
+        active: list[Track] = []
+        for tid in active_track_ids:
+            track = self.repo.get(tid)
+            if track is None:
+                raise TrackNotFoundError(f"Track {tid} not found.")
+            active.append(track)
+
+        mix = engine.MixState(
+            active_tracks=[
+                engine.ActiveTrack(features=_to_features(t), deck=i + 1)
+                for i, t in enumerate(active)
+            ],
+            intent=intent,
+            target_bpm=target_bpm,
+            target_camelot=target_camelot,
+            target_energy=target_energy,
+        )
+
+        primary = active[-1]  # highest deck supplies the candidate library
+        candidates = self.repo.candidate_pool(primary)
+        candidate_features = [_to_features(c) for c in candidates]
+        by_id = {c.id: c for c in candidates}
+
+        weights = self._resolve_weights(None, intent)
+        recs = engine.recommend_for_mix(
+            mix, candidate_features, limit=limit, weights=weights
+        )
+        paired = [(by_id[r.track.id], r) for r in recs]
+        return mix, active, paired
+
+    def _resolve_weights(
+        self,
+        weights: engine.Weights | None,
+        intent: engine.Intent | None,
+    ) -> engine.Weights | None:
+        """Explicit weights win; else an intent profile supplies them; else the
+        configured defaults (``None`` lets the engine apply an intent profile)."""
+        if weights is not None or intent is not None:
+            return weights
+        return engine.Weights(
+            bpm=self.settings.weight_bpm,
+            harmonic=self.settings.weight_harmonic,
+            energy=self.settings.weight_energy,
+            genre=self.settings.weight_genre,
+        )
 
 
 def _to_features(track: Track) -> engine.TrackFeatures:

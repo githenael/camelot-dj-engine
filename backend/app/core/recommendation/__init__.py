@@ -12,6 +12,11 @@ from app.core.recommendation.features import (
     TrackFeatures,
 )
 from app.core.recommendation.intent import Intent, resolve_intent
+from app.core.recommendation.mixstate import (
+    ActiveTrack,
+    MixState,
+    recommend_for_mix,
+)
 from app.core.recommendation.params import ScoringParams
 from app.core.recommendation.scorers import (
     score_bpm,
@@ -29,6 +34,9 @@ __all__ = [
     "ScoringParams",
     "Intent",
     "resolve_intent",
+    "MixState",
+    "ActiveTrack",
+    "recommend_for_mix",
     "recommend",
     "score_candidate",
     "score_bpm",

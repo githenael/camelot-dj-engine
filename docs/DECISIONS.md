@@ -12,8 +12,10 @@
   Planning (Phase 3) and the Live Assistant (Phase 5) both build on it. Building
   Set Planning first on the Track->Recommendation model would create rework.
   Engineering priority #1 is correct architecture.
-- Status: in progress. Backwards compatible / additive (existing API + tests
-  unchanged).
+- Status: adopted (backend + API). Additive and backwards compatible — existing
+  `GET /recommendations/{id}` and all prior tests unchanged. Anchor derivation:
+  BPM/energy averaged across active decks (target-overridable); key/genre from
+  the primary (highest) deck; active decks excluded from candidates.
 
 ## 2026-06-03 - Project-memory docs are canonical and uppercase
 - Decision: Maintain `ROADMAP.md`, `ARCHITECTURE.md`, `DECISIONS.md`,
