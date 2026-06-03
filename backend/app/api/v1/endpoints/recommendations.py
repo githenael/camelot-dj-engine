@@ -24,6 +24,10 @@ router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 def get_recommendations(
     track_id: int,
     limit: int = Query(default=5, ge=1, le=20),
+    intent: engine.Intent | None = Query(
+        default=None,
+        description="Mixing intent: build_energy|maintain_vibe|switch_genres|cool_down",
+    ),
     w_bpm: float | None = Query(default=None, ge=0),
     w_harmonic: float | None = Query(default=None, ge=0),
     w_energy: float | None = Query(default=None, ge=0),
@@ -43,7 +47,9 @@ def get_recommendations(
 
     service = RecommendationService(db)
     try:
-        seed, paired = service.recommend_next(track_id, limit=limit, weights=weights)
+        seed, paired = service.recommend_next(
+            track_id, limit=limit, weights=weights, intent=intent
+        )
     except TrackNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

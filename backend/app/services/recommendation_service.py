@@ -24,6 +24,7 @@ class RecommendationService:
         *,
         limit: int = 5,
         weights: engine.Weights | None = None,
+        intent: engine.Intent | None = None,
     ) -> tuple[Track, list[tuple[Track, engine.Recommendation]]]:
         seed = self.repo.get(track_id)
         if seed is None:
@@ -34,15 +35,22 @@ class RecommendationService:
         candidate_features = [_to_features(c) for c in candidates]
         by_id = {c.id: c for c in candidates}
 
-        weights = weights or engine.Weights(
-            bpm=self.settings.weight_bpm,
-            harmonic=self.settings.weight_harmonic,
-            energy=self.settings.weight_energy,
-            genre=self.settings.weight_genre,
-        )
+        # Precedence: explicit weights win; otherwise an intent profile supplies
+        # weights; otherwise fall back to the configured defaults.
+        if weights is None and intent is None:
+            weights = engine.Weights(
+                bpm=self.settings.weight_bpm,
+                harmonic=self.settings.weight_harmonic,
+                energy=self.settings.weight_energy,
+                genre=self.settings.weight_genre,
+            )
 
         recs = engine.recommend(
-            seed_features, candidate_features, limit=limit, weights=weights
+            seed_features,
+            candidate_features,
+            limit=limit,
+            weights=weights,
+            intent=intent,
         )
         paired = [(by_id[r.track.id], r) for r in recs]
         return seed, paired
