@@ -15,7 +15,9 @@ router = APIRouter(prefix="/imports", tags=["imports"])
 @router.post("", response_model=ImportSummary, status_code=201)
 async def import_library(
     file: UploadFile = File(...),
-    source: str | None = Form(default=None, description="rekordbox | serato (auto-detected if omitted)"),
+    source: str | None = Form(
+        default=None, description="rekordbox | serato (auto-detected if omitted)"
+    ),
     name: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ) -> ImportSummary:

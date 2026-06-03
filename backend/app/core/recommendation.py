@@ -40,7 +40,7 @@ class Weights:
     energy: float = 0.20
     genre: float = 0.15
 
-    def normalized(self) -> "Weights":
+    def normalized(self) -> Weights:
         total = self.bpm + self.harmonic + self.energy + self.genre
         if total <= 0:
             return Weights()

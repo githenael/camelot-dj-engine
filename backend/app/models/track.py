@@ -27,10 +27,10 @@ class Library(Base):
     source: Mapped[str] = mapped_column(String(32), nullable=False)  # rekordbox|serato
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    tracks: Mapped[list["Track"]] = relationship(
+    tracks: Mapped[list[Track]] = relationship(
         back_populates="library", cascade="all, delete-orphan"
     )
-    playlists: Mapped[list["Playlist"]] = relationship(
+    playlists: Mapped[list[Playlist]] = relationship(
         back_populates="library", cascade="all, delete-orphan"
     )
 
@@ -67,7 +67,7 @@ class Track(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    library: Mapped["Library"] = relationship(back_populates="tracks")
+    library: Mapped[Library] = relationship(back_populates="tracks")
 
 
 class Playlist(Base):
@@ -80,8 +80,8 @@ class Playlist(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    library: Mapped["Library"] = relationship(back_populates="playlists")
-    entries: Mapped[list["PlaylistTrack"]] = relationship(
+    library: Mapped[Library] = relationship(back_populates="playlists")
+    entries: Mapped[list[PlaylistTrack]] = relationship(
         back_populates="playlist", cascade="all, delete-orphan"
     )
 
@@ -97,4 +97,4 @@ class PlaylistTrack(Base):
     )
     position: Mapped[int] = mapped_column(Integer, default=0)
 
-    playlist: Mapped["Playlist"] = relationship(back_populates="entries")
+    playlist: Mapped[Playlist] = relationship(back_populates="entries")

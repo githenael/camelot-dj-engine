@@ -26,7 +26,7 @@ class ParsedTrack:
     source_track_id: str | None = None
     file_path: str | None = None
 
-    def finalize(self) -> "ParsedTrack":
+    def finalize(self) -> ParsedTrack:
         """Derive normalized fields (Camelot, energy proxy) after raw parsing."""
         if self.camelot is None:
             self.camelot = normalize_key(self.musical_key)
