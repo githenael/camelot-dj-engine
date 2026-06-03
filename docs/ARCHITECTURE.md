@@ -121,9 +121,45 @@ and renders the sequence, per-step transitions, an energy-curve chart, and expor
 See [`local-first-and-integrations.md`](local-first-and-integrations.md). SQLite
 under `~/.camelot` by default; metadata only (never audio). Rekordbox via XML
 interchange; Serato via binary `database V2` + `.crate` read/write. Packaging
-target: local web server now, Tauri + PyInstaller sidecar later.
+target: local web server **and** a Tauri desktop app (§8).
 
-## 8. Testing
+## 8. Desktop packaging layer
+
+Camelot ships as a double-click app (no manual `localhost`) via **Tauri v2** —
+a system-WebView window + a small Rust shell — with the FastAPI backend bundled
+as a **PyInstaller sidecar**. Full runbook: [`desktop-packaging.md`](desktop-packaging.md).
+
+```mermaid
+flowchart LR
+  subgraph APP["Camelot.app (Tauri v2)"]
+    SHELL["Rust shell (desktop/src-tauri/src/main.rs)"]
+    WV["System WebView<br/>static Next.js export (frontend/out)"]
+    SC["camelot-server sidecar<br/>(PyInstaller: FastAPI + uvicorn)"]
+  end
+  SHELL -->|spawn on setup / kill on exit| SC
+  SHELL --> WV
+  WV -->|fetch http://127.0.0.1:8420| SC
+  SC --> DB[("~/.camelot/camelot.db")]
+```
+
+- **`desktop/src-tauri/`** — Tauri project. `main.rs` spawns the sidecar via
+  `tauri-plugin-shell` on `setup` and kills it on `RunEvent::Exit`;
+  `tauri.conf.json` declares the window ("Camelot", 1280×820, min 1024×680),
+  `frontendDist: ../../frontend/out`, and `externalBin: binaries/camelot-server`;
+  `capabilities/default.json` grants the sidecar-spawn permission.
+- **Frontend** — built with `NEXT_OUTPUT_EXPORT=true` → static `out/`; this is an
+  opt-in flag in `next.config.mjs`, so `next dev` and Docker `next start` are
+  unchanged. Viable because all pages are client components fetching at runtime
+  (`lib/api.ts`), so there is no SSR data fetching to lose.
+- **Backend** — `backend/desktop_sidecar.py` is the PyInstaller entrypoint:
+  configures CORS for the `tauri://localhost` WebView origin, then
+  `uvicorn.run(app, host, port)` on `127.0.0.1:8420` against the same
+  `~/.camelot` SQLite db. Built by `backend/scripts/build_sidecar.sh` into a
+  target-triple-named binary Tauri's `externalBin` resolves.
+- **Coexistence** — the desktop port (`8420`) is distinct from the dev backend
+  (`8000`), so the packaged app and the dev stack can run simultaneously.
+
+## 9. Testing
 
 `pytest` over an in-memory SQLite db; pure-core scorers tested directly; parsers
 tested against committed fixtures (XML, CSV, synthetic Serato binary). CI runs

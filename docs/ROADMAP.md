@@ -93,12 +93,23 @@ Represent what is happening live and make it the recommendation input.
   the only path to **true played/pitched BPM** (Serato history is catalog-only).
 - [ ] WebSocket/SSE push instead of polling; persisted session timeline
 
-## Phase 11 - Desktop packaging  [ ]
-- [ ] Ship Camelot as a launchable app (no manual `localhost`): bundle the
-  Next.js UI + FastAPI backend behind one window. **Tauri** preferred (system
-  WebView + Rust shell) with the Python backend as a **PyInstaller sidecar**;
-  Electron is the heavier fallback. See
-  [`local-first-and-integrations.md`](local-first-and-integrations.md).
+## Phase 11 - Desktop packaging  [~]  <-- CURRENT MILESTONE
+Ship Camelot as a launchable app (no manual `localhost`): bundle the Next.js UI
++ FastAPI backend behind one window. **Tauri** (system WebView + Rust shell)
+with the Python backend as a **PyInstaller sidecar**; Electron is the heavier
+fallback. Full runbook: [`desktop-packaging.md`](desktop-packaging.md).
+- [x] Scaffold the Tauri v2 shell (`desktop/src-tauri/`): window "Camelot",
+  spawns the backend sidecar on launch + kills it on exit (`src/main.rs`),
+  `externalBin` + shell capability wired.
+- [x] Next.js **static export** (`output: 'export'` gated by `NEXT_OUTPUT_EXPORT`
+  so dev/Docker are unchanged); API base URL baked in via `NEXT_PUBLIC_API_URL`
+  at export time (sidecar on `127.0.0.1:8420`).
+- [x] Backend **sidecar** entrypoint + PyInstaller spec + `build_sidecar.sh`
+  (target-triple naming), `Makefile` targets, runbook doc.
+- [ ] Run `tauri dev` / `tauri build` end-to-end — **blocked**: disk full
+  (~0.5 GB free) prevents installing Rust (>1 GB) and the PyInstaller bundle.
+  Free disk + `rustup` install, then `make desktop-dev`.
+- [ ] Code signing + notarization (unsigned `.app`/`.dmg` only); auto-update.
 
 ## Phase 9 - Personalization  [ ]
 - [ ] Track transition history, favorites, energy preferences
