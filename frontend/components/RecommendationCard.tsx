@@ -63,6 +63,12 @@ export function RecommendationCard({ item }: { item: RecommendationItem }) {
           <li key={i}>{r}</li>
         ))}
       </ul>
+
+      {track.comment && (
+        <div className="muted" style={{ marginTop: 8 }}>
+          “{track.comment}”
+        </div>
+      )}
     </div>
   );
 }

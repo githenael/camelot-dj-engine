@@ -1,5 +1,7 @@
 import type {
+  ExportFormat,
   ImportSummary,
+  Intent,
   RecommendationResponse,
   Track,
 } from "./types";
@@ -44,9 +46,48 @@ export async function listTracks(search?: string): Promise<Track[]> {
 
 export async function getRecommendations(
   trackId: number,
-  limit = 5
+  limit = 5,
+  intent?: Intent
 ): Promise<RecommendationResponse> {
   const url = new URL(`${API_URL}/api/v1/recommendations/${trackId}`);
   url.searchParams.set("limit", String(limit));
+  if (intent) url.searchParams.set("intent", intent);
   return handle<RecommendationResponse>(await fetch(url.toString()));
+}
+
+export async function exportPlaylist(
+  trackIds: number[],
+  format: ExportFormat,
+  name?: string
+): Promise<void> {
+  const res = await fetch(`${API_URL}/api/v1/export`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ track_ids: trackIds, format, name }),
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail);
+  }
+
+  const blob = await res.blob();
+  const filename = parseFilename(res.headers.get("content-disposition"));
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(objectUrl);
+}
+
+function parseFilename(disposition: string | null): string {
+  const match = disposition?.match(/filename="?([^"]+)"?/);
+  return match?.[1] ?? "camelot-export";
 }

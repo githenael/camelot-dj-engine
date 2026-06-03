@@ -11,7 +11,16 @@ export interface Track {
   energy: number | null;
   duration_seconds: number | null;
   year: number | null;
+  comment: string | null;
 }
+
+export type Intent =
+  | "build_energy"
+  | "maintain_vibe"
+  | "switch_genres"
+  | "cool_down";
+
+export type ExportFormat = "rekordbox" | "serato";
 
 export interface Library {
   id: number;

@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getRecommendations, listTracks } from "@/lib/api";
-import type { RecommendationItem, Track } from "@/lib/types";
+import type { Intent, RecommendationItem, Track } from "@/lib/types";
 import { ImportPanel } from "@/components/ImportPanel";
 import { TrackPicker } from "@/components/TrackPicker";
 import { RecommendationCard } from "@/components/RecommendationCard";
+import { IntentSelector } from "@/components/IntentSelector";
+import { ExportPanel } from "@/components/ExportPanel";
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [selected, setSelected] = useState<Track | null>(null);
   const [recs, setRecs] = useState<RecommendationItem[]>([]);
+  const [intent, setIntent] = useState<Intent | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +37,7 @@ export default function Home() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getRecommendations(selected.id, 5)
+    getRecommendations(selected.id, 5, intent || undefined)
       .then((res) => {
         if (!cancelled) setRecs(res.recommendations);
       })
@@ -47,7 +50,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [selected]);
+  }, [selected, intent]);
 
   return (
     <div className="container">
@@ -70,9 +73,15 @@ export default function Home() {
         </div>
 
         <div>
-          <h2 className="card-title" style={{ color: "var(--text-dim)", fontSize: 16, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            3 · Recommended transitions
-          </h2>
+          <div
+            className="row"
+            style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}
+          >
+            <h2 className="card-title" style={{ color: "var(--text-dim)", fontSize: 16, textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
+              3 · Recommended transitions
+            </h2>
+            {selected && <IntentSelector value={intent} onChange={setIntent} />}
+          </div>
 
           {selected && (
             <div className="now-playing">
@@ -91,6 +100,17 @@ export default function Home() {
                   <span className="pill">Energy {selected.energy}</span>
                 )}
               </div>
+              {selected.comment && (
+                <div className="muted" style={{ marginTop: 6 }}>
+                  “{selected.comment}”
+                </div>
+              )}
+              {recs.length > 0 && (
+                <ExportPanel
+                  trackIds={[selected.id, ...recs.map((r) => r.track.id)]}
+                  defaultName={`Camelot - ${selected.title}`}
+                />
+              )}
             </div>
           )}
 
