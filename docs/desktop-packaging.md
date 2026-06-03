@@ -10,7 +10,7 @@ backend for you, and shuts it down on quit.
 ┌──────────────────────────── Camelot.app (Tauri) ───────────────────────────┐
 │                                                                             │
 │  Native window (system WebView)            Rust shell (desktop/src-tauri)   │
-│  └─ static Next.js export (frontend/out)   ├─ spawns the sidecar on startup │
+│  └─ static Next.js export (embedded)       ├─ spawns the sidecar on startup │
 │       fetches  ─────────────────────────►  └─ kills the sidecar on exit     │
 │       http://127.0.0.1:8420                                                 │
 │                                            spawns ▼                         │
@@ -23,10 +23,12 @@ backend for you, and shuts it down on quit.
 - **Shell:** [Tauri v2](https://v2.tauri.app/) — system WebView + a small Rust
   binary (no bundled Chromium). Chosen over Electron for footprint; see
   `DECISIONS.md`.
-- **Frontend:** Next.js **static export** (`output: 'export'` → `frontend/out`),
-  enabled only when `NEXT_OUTPUT_EXPORT=true` so the normal dev/Docker flows are
-  unaffected. The API base URL is baked in at export time via
-  `NEXT_PUBLIC_API_URL` (default `http://127.0.0.1:8420`).
+- **Frontend:** Next.js **static export** (`output: 'export'`), enabled only when
+  `NEXT_OUTPUT_EXPORT=true` so the normal dev/Docker flows are unaffected. The
+  export is written to a dedicated `frontend/.next-desktop` dir (via `distDir`)
+  so it never clobbers a running `next dev` server's `.next` cache; Tauri embeds
+  it into the app binary at compile time. The API base URL is baked in at export
+  time via `NEXT_PUBLIC_API_URL` (default `http://127.0.0.1:8420`).
 - **Backend:** the existing `app.main:app` packaged by **PyInstaller** into a
   standalone `camelot-server` binary, launched by Tauri as a
   [sidecar](https://v2.tauri.app/develop/sidecar/). Same `~/.camelot` data dir as
@@ -95,9 +97,8 @@ make desktop-dev        # builds sidecar, then `tauri dev`
 This opens the **Camelot** window with the backend running behind it: import a
 library, get recommendations, plan a set — all without touching a terminal.
 
-> ⚠️ Stop any running `next dev` before an export build. A `next build` against
-> a live dev server's `.next` corrupts its cache. `make desktop-dev` exports to
-> `frontend/out`; if a dev server is up on the same `.next`, stop it first.
+> The export goes to `frontend/.next-desktop` (its own `distDir`), so it does
+> **not** touch a running `next dev` server's `.next` cache — the two coexist.
 
 ### 3. Build a distributable bundle (bonus)
 
@@ -108,16 +109,14 @@ make desktop-build      # builds sidecar, then `tauri build`
 
 ### Icons
 
-`desktop/src-tauri/icons/` ships placeholder PNGs so dev runs. Replace them with
-real artwork before shipping:
+`desktop/src-tauri/icons/` ships a generated set (`32x32`, `64x64`, `128x128`,
+`128x128@2x`, `icon.icns`, `icon.ico`, `icon.png`) derived from a placeholder
+mark. Replace with real artwork before shipping:
 
 ```bash
 cd desktop && npm run tauri icon path/to/camelot-logo.png
-# regenerates 32/128/128@2x PNGs + icon.icns + icon.ico
+# regenerates the PNG set + icon.icns + icon.ico (referenced by bundle.icon)
 ```
-
-Then add `icons/icon.icns` to the `bundle.icon` array in `tauri.conf.json` (it's
-required for the macOS `.app`/`.dmg`).
 
 ## Known gaps / TODO
 
@@ -129,28 +128,32 @@ required for the macOS `.app`/`.dmg`).
     `APPLE_SIGNING_IDENTITY`, and for notarization `APPLE_ID`,
     `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID`.
   - See https://v2.tauri.app/distribute/sign/macos/ and `.../distribute/macos-application-distribution/`.
-- **icon.icns** must be generated (`tauri icon`) before a clean `tauri build`.
 - **Auto-update** not wired. Tauri's updater plugin + a signed release feed
   (`tauri-plugin-updater`) is the path; out of scope here.
-- **Universal binary.** The sidecar + Rust build target the host arch only. For
-  a universal app, build the sidecar for both `aarch64`/`x86_64` and use
-  `tauri build --target universal-apple-darwin`.
-- **Bundle size.** The PyInstaller sidecar is ~100–250 MB (bundled CPython +
-  deps). The spec excludes `tkinter`/`psycopg` (desktop is SQLite-only) to trim it.
+- **Universal binary.** The sidecar + Rust build target the host arch only
+  (`aarch64-apple-darwin` here). For a universal app, build the sidecar for both
+  `aarch64`/`x86_64` and use `tauri build --target universal-apple-darwin`.
+- **Bundle size.** ~23 MB `.app` / ~21 MB `.dmg` (the onefile PyInstaller sidecar
+  is ~20 MB compressed). The spec excludes `tkinter`/`psycopg` (desktop is
+  SQLite-only) to keep it lean.
 
-## Status in this environment (2026-06-03)
+## Build status (verified 2026-06-03)
 
-The full scaffold, build scripts, and config above are committed and verified as
-far as the environment allows, but **`tauri dev`/`tauri build` and the
-PyInstaller bundle were NOT run here** because of a hard blocker:
+Built and verified end-to-end on macOS 15 (Apple Silicon, `aarch64-apple-darwin`):
 
-- **Disk full.** The machine's data volume is at 100% (~0.5 GB free). A Rust
-  toolchain (>1 GB) + Tauri `target/` (multi-GB) + a PyInstaller bundle
-  (hundreds of MB) cannot fit. `rustup` install failed with
-  `No space left on device`. Free several GB, then run the steps above.
-- Rust/cargo are **not installed** (blocked by the above); install via rustup
-  once there's disk.
+- **Toolchain:** Rust 1.96.0 (rustup), Tauri CLI v2 (`@tauri-apps/cli`),
+  PyInstaller 6.11.1 all installed cleanly.
+- **Sidecar:** `make sidecar` produced `camelot-server-aarch64-apple-darwin`
+  (~20 MB); run directly it serves `GET /health → {"status":"ok"}`.
+- **Bundle:** `tauri build` produced:
+  - `desktop/src-tauri/target/release/bundle/macos/Camelot.app` (~23 MB)
+  - `desktop/src-tauri/target/release/bundle/dmg/Camelot_0.1.0_aarch64.dmg` (~21 MB)
+- **End-to-end:** launching `Camelot.app` auto-spawns the sidecar; the WebView's
+  origin reaches it on `127.0.0.1:8420` — `/health` and `/api/v1/libraries`
+  (real `~/.camelot` data) both return 200. Quitting the app shuts the sidecar
+  down and releases the port.
+- Backend tests green (`pytest`, ruff) — only additive sidecar code was added.
 
-What *was* verified: backend test suite green (`pytest`, ruff), the sidecar
-entrypoint imports and resolves its config, all Tauri/JSON/Make config parses,
-and the `next.config` change is gated so `next dev` is unaffected.
+**Only remaining gap: the bundle is unsigned/un-notarized** (see Code signing
+above). Gatekeeper will warn on first open; right-click → Open, or sign with a
+Developer ID, to distribute.

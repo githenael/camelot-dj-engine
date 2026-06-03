@@ -21,8 +21,8 @@ help:
 sidecar:
 	bash backend/scripts/build_sidecar.sh
 
-# Static export of the frontend. NOTE: stop any running `next dev` first — a
-# concurrent build corrupts the dev server's .next cache.
+# Static export of the frontend -> frontend/.next-desktop (a dedicated build dir
+# so it never clobbers a running `next dev` server's .next cache).
 frontend-export:
 	cd frontend && NEXT_OUTPUT_EXPORT=true NEXT_PUBLIC_API_URL=$(API_URL) npm run build
 
@@ -38,5 +38,5 @@ desktop-build: sidecar
 	cd desktop && npm run build
 
 clean-desktop:
-	rm -rf desktop/src-tauri/target frontend/out backend/build backend/dist
+	rm -rf desktop/src-tauri/target frontend/.next-desktop backend/build backend/dist
 	rm -f desktop/src-tauri/binaries/camelot-server-*

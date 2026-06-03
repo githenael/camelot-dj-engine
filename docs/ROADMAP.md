@@ -93,7 +93,7 @@ Represent what is happening live and make it the recommendation input.
   the only path to **true played/pitched BPM** (Serato history is catalog-only).
 - [ ] WebSocket/SSE push instead of polling; persisted session timeline
 
-## Phase 11 - Desktop packaging  [~]  <-- CURRENT MILESTONE
+## Phase 11 - Desktop packaging  [x]
 Ship Camelot as a launchable app (no manual `localhost`): bundle the Next.js UI
 + FastAPI backend behind one window. **Tauri** (system WebView + Rust shell)
 with the Python backend as a **PyInstaller sidecar**; Electron is the heavier
@@ -106,10 +106,11 @@ fallback. Full runbook: [`desktop-packaging.md`](desktop-packaging.md).
   at export time (sidecar on `127.0.0.1:8420`).
 - [x] Backend **sidecar** entrypoint + PyInstaller spec + `build_sidecar.sh`
   (target-triple naming), `Makefile` targets, runbook doc.
-- [ ] Run `tauri dev` / `tauri build` end-to-end — **blocked**: disk full
-  (~0.5 GB free) prevents installing Rust (>1 GB) and the PyInstaller bundle.
-  Free disk + `rustup` install, then `make desktop-dev`.
-- [ ] Code signing + notarization (unsigned `.app`/`.dmg` only); auto-update.
+- [x] Built end-to-end (Rust 1.96 + Tauri v2 CLI + PyInstaller 6.11): `tauri build`
+  produces `Camelot.app` (~23 MB) and `Camelot_0.1.0_aarch64.dmg` (~21 MB).
+  Launching the app auto-starts the sidecar; `/health` + `/api/v1/libraries`
+  serve real `~/.camelot` data; quitting shuts the sidecar down.
+- [ ] Code signing + notarization (currently unsigned `.app`/`.dmg`); auto-update.
 
 ## Phase 9 - Personalization  [ ]
 - [ ] Track transition history, favorites, energy preferences

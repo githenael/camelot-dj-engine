@@ -22,12 +22,16 @@
   the WebView. PyInstaller keeps the Python backend a self-contained binary with
   no user-visible Python/venv setup. Electron stays the documented fallback only
   if the Rust toolchain proves unworkable.
-- Status: **scaffold adopted; end-to-end build blocked in this environment.**
-  `tauri dev`/`tauri build` and the PyInstaller bundle were not run because the
-  machine's disk is full (~0.5 GB free; rustup install hit
-  `No space left on device`). Verified instead: backend tests/ruff green, sidecar
-  entrypoint imports + configures correctly, all Tauri/JSON/Make config parses.
-  Code signing/notarization and auto-update remain out of scope (see runbook).
+- Decision: The frontend export uses a dedicated `distDir` (`.next-desktop`) that
+  Tauri's `frontendDist` points at, so an export never clobbers a running
+  `next dev` server's `.next` cache (the two run side by side).
+- Status: **adopted and built end-to-end** (2026-06-03, macOS 15 / Apple Silicon).
+  Rust 1.96 + Tauri v2 CLI + PyInstaller 6.11 installed cleanly; `tauri build`
+  produced `Camelot.app` (~23 MB) and `Camelot_0.1.0_aarch64.dmg` (~21 MB).
+  Launching the app auto-spawns the sidecar; `/health` and `/api/v1/libraries`
+  (real `~/.camelot` data) return 200; quitting releases the port. Backend
+  tests/ruff green. Only the bundle signing/notarization and auto-update remain
+  out of scope (see runbook).
 - Supersedes the 2026-06-03 "Packaging: local web server now, Tauri later" entry
   (below), which is now in progress rather than merely planned.
 
