@@ -78,3 +78,37 @@ export interface MixRecommendationResponse {
   intent: Intent | null;
   recommendations: RecommendationItem[];
 }
+
+export type EnergyCurve = "build" | "peak" | "wave" | "cooldown" | "steady";
+
+export interface SetPlanRequest {
+  library_id: number;
+  start_track_id?: number;
+  start_genre?: string;
+  end_genre?: string;
+  duration_minutes?: number;
+  curve?: EnergyCurve;
+}
+
+export interface TransitionOut {
+  confidence: number;
+  score: number;
+  components: ScoreComponents;
+  reasons: string[];
+}
+
+export interface SetStep {
+  position: number;
+  track: Track;
+  target_energy: number;
+  transition: TransitionOut | null;
+}
+
+export interface SetPlanResponse {
+  curve: EnergyCurve;
+  requested_minutes: number;
+  estimated_minutes: number;
+  track_count: number;
+  score: number;
+  steps: SetStep[];
+}

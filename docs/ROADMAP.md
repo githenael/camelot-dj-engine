@@ -21,11 +21,14 @@ Understand a DJ's collection.
 - [x] Human-readable explanations
 - [x] Configurable weights + `ScoringParams` + `Intent` profiles
 
-## Phase 3 - Set Planning  [ ]
+## Phase 3 - Set Planning  [~]  <-- CURRENT MILESTONE
 Generate full set journeys (start/end genre, duration, energy curve).
-- [ ] Set planner service (beam/greedy search over MixState transitions)
-- [ ] Energy curve modeling
-- [ ] Suggested sequence + transitions + alternates
+- [x] Set planner service: beam search over transitions (`core/planning/planner.py`)
+- [x] Energy curve modeling: build / peak / wave / cooldown / steady
+- [x] Suggested sequence + per-step transitions + reasons + flow score
+- [x] API `POST /api/v1/sets/plan`; UI "Set planner" tab with energy chart + export
+- [ ] Alternate paths (beam exposes them internally; not surfaced yet)
+- [ ] Per-curve / per-section weighting tuning
 
 ## Phase 4 - Live Mix State  [~]  <-- CURRENT MILESTONE
 Represent what is happening live and make it the recommendation input.
@@ -88,5 +91,7 @@ scheduled as its own milestone once a feature phase is in a good place.
   (`POST /api/v1/recommendations/mix`); the single-track path is the one-deck case.
 - **Phase 5 (core) landed**: a Live assistant UI drives `MixState` across 1-4
   decks with live re-scoring, explanations, cue-to-deck, and set export.
-- Next: persisted session timeline + push updates (rest of Phase 5), then Phase 3
-  (Set Planning) as a search over MixState transitions.
+- **Phase 3 (core) landed**: beam-search Set planner with energy-curve modeling,
+  a `POST /sets/plan` endpoint, and a "Set planner" UI tab (energy chart + export).
+- Next options: surface alternate set paths, the DJ-aesthetic UI track (below),
+  or finish Phase 5's persisted session timeline.

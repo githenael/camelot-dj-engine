@@ -17,6 +17,19 @@
   BPM/energy averaged across active decks (target-overridable); key/genre from
   the primary (highest) deck; active decks excluded from candidates.
 
+## 2026-06-03 - Set planner: beam search reusing the transition scorer (Phase 3)
+- Decision: Plan a set with a small beam search (`core/planning/planner.py`).
+  Each step's objective blends transition quality (existing `score_candidate`),
+  energy-fit to the slot's curve target, and a genre goal that ramps in near the
+  end. Energy curves modeled as pure functions (build/peak/wave/cooldown/steady).
+- Decision: Set length is derived from requested duration / average track length
+  (fallback 240s); the opener defaults to the lowest-energy track of the start
+  genre (or library). Service resolves DB, pure planner does the rest.
+- Rationale: Reuse the validated scoring instead of a second model; beam (not
+  pure greedy) avoids dead-ends without heavy search cost.
+- Status: adopted. Backend + API + "Set planner" UI tab. Alternate-path surfacing
+  deferred (the beam already tracks them).
+
 ## 2026-06-03 - Live assistant re-scores on state change (no polling)
 - Decision: The Live assistant (Phase 5) re-fetches `/recommendations/mix`
   whenever the active decks or intent change (with request cancellation), plus a

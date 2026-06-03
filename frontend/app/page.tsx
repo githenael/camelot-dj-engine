@@ -9,9 +9,10 @@ import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
 import { ExportPanel } from "@/components/ExportPanel";
 import { LiveAssistant } from "@/components/LiveAssistant";
+import { SetPlanner } from "@/components/SetPlanner";
 
 const MAX_DECKS = 4;
-type Mode = "library" | "live";
+type Mode = "library" | "live" | "plan";
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -79,7 +80,9 @@ export default function Home() {
         <p>
           {mode === "library"
             ? "Pick the track that's playing — get the 5 best next songs, scored by harmonic mixing, tempo, energy, and genre."
-            : "Build a live mix state across up to 4 decks — get next-track suggestions that update as the set progresses."}
+            : mode === "live"
+              ? "Build a live mix state across up to 4 decks — get next-track suggestions that update as the set progresses."
+              : "Plan a full set journey — pick a start, a destination, a length, and an energy curve."}
         </p>
         <div className="tabs" role="tablist">
           <button
@@ -98,19 +101,28 @@ export default function Home() {
           >
             Live assistant
           </button>
+          <button
+            role="tab"
+            aria-selected={mode === "plan"}
+            className={`tab ${mode === "plan" ? "active" : ""}`}
+            onClick={() => setMode("plan")}
+          >
+            Set planner
+          </button>
         </div>
       </header>
 
       <div className="grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <ImportPanel onImported={refreshTracks} />
-          {mode === "library" ? (
+          {mode === "library" && (
             <TrackPicker
               tracks={tracks}
               selectedId={selected?.id ?? null}
               onSelect={setSelected}
             />
-          ) : (
+          )}
+          {mode === "live" && (
             <TrackPicker
               tracks={tracks}
               selectedId={null}
@@ -121,7 +133,9 @@ export default function Home() {
           )}
         </div>
 
-        {mode === "live" ? (
+        {mode === "plan" ? (
+          <SetPlanner tracks={tracks} />
+        ) : mode === "live" ? (
           <LiveAssistant
             decks={decks}
             onRemoveDeck={removeDeck}

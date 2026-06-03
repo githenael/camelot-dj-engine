@@ -66,6 +66,8 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
     `scorers/{bpm,harmonic,energy,genre}.py`, `engine.py`
     (`recommend`, `score_candidate`), and `mixstate.py`
     (`MixState`, `ActiveTrack`, `recommend_for_mix`).
+- `core/planning/` — pure set planner: `energy_curve.py` (curve modeling) and
+  `planner.py` (`plan_set` beam search reusing the transition scorer).
 - `core/serato_format.py` — pure tag codec for Serato binary files.
 - `services/parsers/` — `RekordboxParser` (XML), `SeratoParser` (CSV + binary),
   `serato_binary.py` (database V2 + crate read/write), `base.py` (`ParsedTrack`).
@@ -73,7 +75,8 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
 - `services/ingestion.py` — parse + persist (upload or local path).
 - `services/recommendation_service.py` — DB <-> engine bridge.
 - `services/export/` — Rekordbox XML + Serato crate writers + `ExportService`.
-- `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`.
+- `services/set_planner_service.py` — DB <-> set planner bridge.
+- `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`, `sets`.
 
 ## 5. Data model
 
@@ -92,10 +95,12 @@ and `Intent` profiles, producing a 0–100 confidence plus ranked reasons.
 active-deck tracks from candidates, then reuses the same scorers.
 
 ### Frontend modes
-The UI has two modes. **Library** is the single-track flow
+The UI has three modes. **Library** is the single-track flow
 (`GET /recommendations/{id}`). **Live assistant** (`LiveAssistant.tsx`) drives a
 client-side `MixState` of 1-4 decks and calls `POST /recommendations/mix`,
 re-scoring whenever decks/intent change; cueing a suggestion advances the mix.
+**Set planner** (`SetPlanner.tsx`) calls `POST /sets/plan` and renders the
+sequence, per-step transitions, an energy-curve chart, and set export.
 
 ## 7. Local-first & integrations
 

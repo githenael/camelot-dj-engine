@@ -5,6 +5,8 @@ import type {
   MixRecommendationResponse,
   MixStateRequest,
   RecommendationResponse,
+  SetPlanRequest,
+  SetPlanResponse,
   Track,
 } from "./types";
 
@@ -68,6 +70,19 @@ export async function getMixRecommendations(
     signal,
   });
   return handle<MixRecommendationResponse>(res);
+}
+
+export async function planSet(
+  body: SetPlanRequest,
+  signal?: AbortSignal
+): Promise<SetPlanResponse> {
+  const res = await fetch(`${API_URL}/api/v1/sets/plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  return handle<SetPlanResponse>(res);
 }
 
 export async function exportPlaylist(
