@@ -23,6 +23,7 @@ class ParsedTrack:
     energy: int | None = None
     duration_seconds: int | None = None
     year: int | None = None
+    comment: str | None = None
     source_track_id: str | None = None
     file_path: str | None = None
 

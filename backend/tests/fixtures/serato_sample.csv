@@ -1,6 +1,6 @@
-name,artist,album,genre,bpm,key,energy,length,year
-Midnight Drive,Nova,Night Tales,Tech House,124,8A,6,5:20,2021
-Neon Pulse,Vektor,Circuit,Tech House,125,9A,7,5:00,2022
-Deep Current,Tide,Undertow,Deep House,123,7A,5,5:45,2020
-Hard Wired,Bolt,Voltage,Techno,138,11A,9,6:00,2023
-Sunset Boulevard,Marisol,Golden,Disco,118,8B,4,4:40,2019
+name,artist,album,genre,bpm,key,energy,length,year,comment
+Midnight Drive,Nova,Night Tales,Tech House,124,8A,6,5:20,2021,Peak time roller
+Neon Pulse,Vektor,Circuit,Tech House,125,9A,7,5:00,2022,
+Deep Current,Tide,Undertow,Deep House,123,7A,5,5:45,2020,
+Hard Wired,Bolt,Voltage,Techno,138,11A,9,6:00,2023,
+Sunset Boulevard,Marisol,Golden,Disco,118,8B,4,4:40,2019,

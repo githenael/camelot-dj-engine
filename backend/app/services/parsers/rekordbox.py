@@ -59,6 +59,7 @@ class RekordboxParser(LibraryParser):
             musical_key=el.get("Tonality") or None,
             duration_seconds=_to_int(el.get("TotalTime")),
             year=_to_int(el.get("Year")),
+            comment=el.get("Comments") or None,
             source_track_id=track_id,
             file_path=file_path,
         )

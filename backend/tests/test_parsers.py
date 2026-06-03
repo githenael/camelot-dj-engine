@@ -26,6 +26,10 @@ class TestRekordboxParser:
         result = RekordboxParser().parse(rekordbox_xml, "collection.xml")
         assert result.tracks[0].file_path.endswith("midnight_drive.mp3")
 
+    def test_parses_comment(self, rekordbox_xml):
+        result = RekordboxParser().parse(rekordbox_xml, "collection.xml")
+        assert result.tracks[0].comment == "Peak time roller"
+
 
 class TestSeratoParser:
     def test_can_parse(self, serato_csv):
@@ -43,6 +47,11 @@ class TestSeratoParser:
     def test_parses_duration_mmss(self, serato_csv):
         result = SeratoParser().parse(serato_csv, "library.csv")
         assert result.tracks[0].duration_seconds == 320  # 5:20
+
+    def test_parses_comment(self, serato_csv):
+        result = SeratoParser().parse(serato_csv, "library.csv")
+        assert result.tracks[0].comment == "Peak time roller"
+        assert result.tracks[1].comment is None  # empty cell -> None
 
     def test_does_not_claim_xml(self, rekordbox_xml):
         assert not SeratoParser().can_parse(rekordbox_xml, "collection.xml")

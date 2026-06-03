@@ -21,6 +21,7 @@ class TrackOut(BaseModel):
     energy: int | None = None
     duration_seconds: int | None = None
     year: int | None = None
+    comment: str | None = None
 
 
 class LibraryOut(BaseModel):

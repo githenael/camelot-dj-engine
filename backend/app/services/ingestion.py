@@ -66,6 +66,7 @@ class IngestionService:
                 energy=pt.energy,
                 duration_seconds=pt.duration_seconds,
                 year=pt.year,
+                comment=pt.comment,
                 source_track_id=pt.source_track_id,
                 file_path=pt.file_path,
             )

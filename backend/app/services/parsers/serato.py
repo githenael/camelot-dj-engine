@@ -21,6 +21,7 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "energy": ("energy",),
     "duration_seconds": ("length", "time", "duration"),
     "year": ("year",),
+    "comment": ("comment", "comments", "comment 2"),
     "source_track_id": ("id", "track id", "file id"),
     "file_path": ("location", "filename", "file", "path"),
 }
@@ -92,6 +93,7 @@ class SeratoParser(LibraryParser):
             energy=_to_int(val("energy")),
             duration_seconds=_parse_duration(val("duration_seconds")),
             year=_to_int(val("year")),
+            comment=val("comment"),
             source_track_id=val("source_track_id") or f"row-{idx}",
             file_path=val("file_path"),
         )

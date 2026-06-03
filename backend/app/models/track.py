@@ -62,6 +62,7 @@ class Track(Base):
 
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
     year: Mapped[int | None] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(String(2048))
     source_track_id: Mapped[str | None] = mapped_column(String(128))
     file_path: Mapped[str | None] = mapped_column(String(1024))
 
