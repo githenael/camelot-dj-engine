@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.repositories.track_repository import TrackRepository
 from app.schemas.track import LibraryOut, TrackOut
+from app.services.recommendation_service import clear_index_cache
 
 router = APIRouter(tags=["tracks"])
 
@@ -29,6 +30,7 @@ def delete_library(library_id: int, db: Session = Depends(get_db)) -> Response:
     if not repo.delete_library(library_id):
         raise HTTPException(status_code=404, detail="Library not found.")
     db.commit()
+    clear_index_cache(library_id)
     return Response(status_code=204)
 
 

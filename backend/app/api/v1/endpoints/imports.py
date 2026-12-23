@@ -9,6 +9,7 @@ from app.repositories.track_repository import TrackRepository
 from app.schemas.track import ImportSummary, LibraryOut, LocalImportRequest
 from app.services.ingestion import IngestionService, UnsupportedFormatError
 from app.services.parsers import ParseResult
+from app.services.recommendation_service import clear_index_cache
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -59,6 +60,7 @@ def _commit_and_summarize(
     db: Session, library_id: int, parsed: ParseResult
 ) -> ImportSummary:
     db.commit()
+    clear_index_cache(library_id)
     repo = TrackRepository(db)
     library_out = LibraryOut.model_validate(repo.get_library_or_none(library_id))
     library_out.track_count = repo.track_counts_by_library().get(library_id, 0)

@@ -115,3 +115,14 @@ reasons, e.g.:
   numbers buried in code.
 - **Future signals** (roadmap): vocal/instrumental clash detection, key-camelot
   confidence from audio analysis, learned weights from user accept/reject feedback.
+
+
+## Candidate retrieval (exact branch and bound)
+
+Ranking is unchanged: the same weighted sum, the same tie-break (score, then confidence, then lower id). Only *which tracks get scored* changed. See `app/core/recommendation/index.py` for the full explanation. In short:
+
+1. Index: `dict[camelot_key] -> tracks sorted by BPM` (plus unknown-BPM and unknown-key lists).
+2. For a seed, each (key, BPM band) cell gets an upper bound: `w_h * harmonic(seed_key, key) + w_b * bpm_score(band near edge) + w_e + w_g`. BPM bands are measured from three anchors (seed BPM, half, double), matching the BPM scorer.
+3. Cells are visited in descending bound order into a size-k min-heap; the search stops when the heap's minimum is strictly greater than the next bound. Strictly, so ties keep the full scan's id tie-break.
+
+Why it is exact: an unvisited track sits in a cell whose bound is at most the next bound, and its real score can't exceed its cell's bound.

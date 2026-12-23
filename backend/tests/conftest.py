@@ -16,6 +16,16 @@ from app.main import app
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def _fresh_index_cache():
+    """Each test gets a new in-memory DB, so start with an empty index cache."""
+    from app.services.recommendation_service import clear_index_cache
+
+    clear_index_cache()
+    yield
+    clear_index_cache()
+
+
 @pytest.fixture
 def db_session():
     engine = create_engine(

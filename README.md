@@ -65,6 +65,23 @@ pip install -r requirements.txt
 pytest          # runs against an in-memory SQLite db, no Postgres needed
 ```
 
+## How recommendations stay fast (and exact)
+
+Scoring every track and sorting is O(n log n) per request, and the old code also capped the pool at the first 500 tracks imported, so a big library could hide the best match. `backend/app/core/recommendation/index.py` replaces that with an index that returns **exactly** the same top 5 as a full scan while scoring about 1–6% of the library:
+
+- **Bucket by key, sort by BPM.** One bucket per Camelot key (24, plus unknown); inside each, tracks sorted by BPM, so any tempo window (including half and double time) is two binary searches.
+- **Upper bounds per cell.** For a seed, each (key bucket, BPM band) cell has one harmonic score and a maximum possible BPM score, and energy and genre can't exceed 1, so each cell has a cheap ceiling on any score inside it.
+- **Branch and bound with a size-k heap.** Visit cells from the highest ceiling down; stop once the heap's worst score beats the next ceiling. Nothing unvisited can make the top k.
+- **Rebuilt only when the library changes.** The index is cached per library and keyed by a change stamp (created time, track count, max id), and cleared on import and delete.
+
+| Library | Full scan | Index | Tracks scored |
+| --- | --- | --- | --- |
+| 1,000 tracks | 12.8 ms | 1.4 ms | 5.6% |
+| 5,000 tracks | 94.6 ms | 3.5 ms | 2.8% |
+| 20,000 tracks | 383 ms | 5.5 ms | 1.2% |
+
+Average over 50 random seeds on synthetic libraries. `tests/test_candidate_index.py` checks the index against the full scan on 40 random libraries, weights and intents, including tracks with missing BPM, key, energy or genre.
+
 ## Documentation
 
 Project memory (kept in lockstep with the code):
