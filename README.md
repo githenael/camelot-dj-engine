@@ -65,6 +65,20 @@ pip install -r requirements.txt
 pytest          # runs against an in-memory SQLite db, no Postgres needed
 ```
 
+## Three ways to use it
+
+**1. Library: what should I play next?** Pick the track that's playing and get the next five, ranked, each with a confidence score and the reasons (the GIF at the top). Switch the intent (build energy, maintain the vibe, switch genres, cool down) and the ranking changes.
+
+**2. Live assistant: follow along while you DJ.** Connect it to Serato's live history, or try the built-in auto-DJ simulator, and it mirrors up to four decks. It mixes toward the blend of what's on the decks (here 123 BPM, 9A, energy 6) and keeps suggesting the next track as you go.
+
+![Live assistant: going live with the simulator, decks filling in, suggestions updating](docs/live.gif)
+
+**3. Set planner: build a set before the gig.** Choose a vibe (tempo preset), a BPM range, a duration and an energy curve (build, peak, wave, cool down, steady). It plans the set with beam search over transitions, shows the energy shape and a flow score, and exports to Rekordbox.
+
+![Set planner: a 60-minute peak-time set with its energy curve, then the track list](docs/planner.gif)
+
+<sub>Recorded with a sample crate of made-up tracks.</sub>
+
 ## How recommendations stay fast (and exact)
 
 Scoring every track and sorting is O(n log n) per request, and the old code also capped the pool at the first 500 tracks imported, so a big library could hide the best match. `backend/app/core/recommendation/index.py` replaces that with an index that returns **exactly** the same top 5 as a full scan while scoring about 1–6% of the library:
