@@ -75,6 +75,11 @@ def is_available(file_path: str | None) -> bool:
     """
     if not file_path:
         return True
+    # Imported lazily so tests and callers can toggle the setting via env.
+    from app.core.config import get_settings
+
+    if not get_settings().check_file_availability:
+        return True
     if _exists(file_path):
         return True
     fs = _to_fs_path(file_path)

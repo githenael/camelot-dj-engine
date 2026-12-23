@@ -28,6 +28,11 @@ class Settings(BaseSettings):
         "http://tauri.localhost"
     )
 
+    # Hide tracks whose audio file is confirmed missing on this machine. Right for
+    # the desktop app; turn off (CHECK_FILE_AVAILABILITY=false) when the backend
+    # runs on a different machine from the music, e.g. the Docker/web demo.
+    check_file_availability: bool = True
+
     # Default recommendation tuning (overridable per-request).
     weight_bpm: float = 0.30
     weight_harmonic: float = 0.35
