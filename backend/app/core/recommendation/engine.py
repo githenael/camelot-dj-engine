@@ -1,6 +1,8 @@
 """Scoring engine: combine the pure scorers into ranked recommendations."""
 from __future__ import annotations
 
+import heapq
+
 from app.core.recommendation.features import (
     Recommendation,
     ScoreBreakdown,
@@ -71,11 +73,14 @@ def recommend(
     weights = weights or intent_weights
     params = params or intent_params
 
-    scored = [
+    scored = (
         score_candidate(seed, c, weights, params)
         for c in candidates
         if c.id != seed.id
-    ]
+    )
     # Deterministic tie-break: higher score, then higher confidence, then id.
-    scored.sort(key=lambda r: (r.score, r.confidence, -r.track.id), reverse=True)
-    return scored[:limit]
+    # A size-k heap keeps the best ``limit`` in O(n log k) instead of sorting
+    # all n scores (O(n log n)) just to throw most of them away.
+    return heapq.nlargest(
+        limit, scored, key=lambda r: (r.score, r.confidence, -r.track.id)
+    )

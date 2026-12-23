@@ -11,6 +11,7 @@ from app.core.recommendation.features import (
     ScoreBreakdown,
     TrackFeatures,
 )
+from app.core.recommendation.index import CandidateIndex, QueryStats
 from app.core.recommendation.intent import Intent, resolve_intent
 from app.core.recommendation.mixstate import (
     ActiveTrack,
@@ -27,6 +28,8 @@ from app.core.recommendation.scorers import (
 from app.core.recommendation.weights import Weights
 
 __all__ = [
+    "CandidateIndex",
+    "QueryStats",
     "TrackFeatures",
     "ScoreBreakdown",
     "Recommendation",

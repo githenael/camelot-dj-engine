@@ -1,6 +1,9 @@
 """Recommendation use-case: load tracks, delegate to the pure engine, map back."""
 from __future__ import annotations
 
+import threading
+from dataclasses import dataclass
+
 from sqlalchemy.orm import Session
 
 from app.core import recommendation as engine
@@ -10,13 +13,29 @@ from app.models.track import Track
 from app.repositories.track_repository import TrackRepository
 
 
-def _playable(tracks: list[Track]) -> list[Track]:
-    """Drop tracks whose audio file is missing — you can't mix what you can't play."""
-    return [t for t in tracks if is_available(t.file_path)]
-
-
 class TrackNotFoundError(LookupError):
     pass
+
+
+@dataclass(frozen=True)
+class _CachedIndex:
+    version: tuple[str, int, int]
+    index: engine.CandidateIndex
+    file_paths: dict[int, str | None]
+
+
+# One index per library, rebuilt only when the library's contents change.
+_INDEX_CACHE: dict[int, _CachedIndex] = {}
+_INDEX_LOCK = threading.Lock()
+
+
+def clear_index_cache(library_id: int | None = None) -> None:
+    """Drop one library's index (or all). Called after imports and deletes."""
+    with _INDEX_LOCK:
+        if library_id is None:
+            _INDEX_CACHE.clear()
+        else:
+            _INDEX_CACHE.pop(library_id, None)
 
 
 class RecommendationService:
@@ -36,20 +55,18 @@ class RecommendationService:
         if seed is None:
             raise TrackNotFoundError(f"Track {track_id} not found.")
 
-        candidates = _playable(self.repo.candidate_pool(seed))
-        seed_features = _to_features(seed)
-        candidate_features = [_to_features(c) for c in candidates]
-        by_id = {c.id: c for c in candidates}
-
+        cached = self._index_for(seed.library_id)
         weights = self._resolve_weights(weights, intent)
 
-        recs = engine.recommend(
-            seed_features,
-            candidate_features,
-            limit=limit,
+        recs, _stats = cached.index.top_k(
+            _to_features(seed),
+            limit,
             weights=weights,
             intent=intent,
+            # You can't mix what you can't play: skip tracks whose file is missing.
+            allow=lambda f: is_available(cached.file_paths.get(f.id)),
         )
+        by_id = self.repo.get_many([r.track.id for r in recs])
         paired = [(by_id[r.track.id], r) for r in recs]
         return seed, paired
 
@@ -87,16 +104,37 @@ class RecommendationService:
         )
 
         primary = active[-1]  # highest deck supplies the candidate library
-        candidates = _playable(self.repo.candidate_pool(primary))
-        candidate_features = [_to_features(c) for c in candidates]
-        by_id = {c.id: c for c in candidates}
+        cached = self._index_for(primary.library_id)
+        candidate_features = [
+            f
+            for f in cached.index.all_tracks()
+            if is_available(cached.file_paths.get(f.id))
+        ]
 
         weights = self._resolve_weights(None, intent)
         recs = engine.recommend_for_mix(
             mix, candidate_features, limit=limit, weights=weights
         )
+        by_id = self.repo.get_many([r.track.id for r in recs])
         paired = [(by_id[r.track.id], r) for r in recs]
         return mix, active, paired
+
+    def _index_for(self, library_id: int) -> _CachedIndex:
+        """The library's candidate index, rebuilt only if the library changed."""
+        version = self.repo.library_version(library_id)
+        with _INDEX_LOCK:
+            cached = _INDEX_CACHE.get(library_id)
+        if cached is not None and cached.version == version:
+            return cached
+        tracks = self.repo.library_tracks(library_id)
+        cached = _CachedIndex(
+            version=version,
+            index=engine.CandidateIndex(_to_features(t) for t in tracks),
+            file_paths={t.id: t.file_path for t in tracks},
+        )
+        with _INDEX_LOCK:
+            _INDEX_CACHE[library_id] = cached
+        return cached
 
     def _resolve_weights(
         self,

@@ -70,6 +70,32 @@ class TrackRepository:
         stmt = stmt.order_by(Track.artist, Track.title).limit(limit).offset(offset)
         return list(self.db.scalars(stmt))
 
+    def get_many(self, track_ids: list[int]) -> dict[int, Track]:
+        if not track_ids:
+            return {}
+        rows = self.db.scalars(select(Track).where(Track.id.in_(track_ids)))
+        return {t.id: t for t in rows}
+
+    def library_version(self, library_id: int) -> tuple[str, int, int]:
+        """Cheap change stamp: (library created_at, track count, highest track id).
+
+        Tracks are only added by imports or removed with their library, so the
+        count and max id change whenever the contents do. created_at guards
+        against SQLite reusing ids after a library is deleted and re-imported.
+        """
+        library = self.db.get(Library, library_id)
+        created = library.created_at.isoformat() if library and library.created_at else ""
+        count, max_id = self.db.execute(
+            select(func.count(Track.id), func.coalesce(func.max(Track.id), 0)).where(
+                Track.library_id == library_id
+            )
+        ).one()
+        return created, int(count), int(max_id)
+
+    def library_tracks(self, library_id: int) -> list[Track]:
+        """Every track in a library (no cap), for building the candidate index."""
+        return list(self.db.scalars(select(Track).where(Track.library_id == library_id)))
+
     def candidate_pool(self, seed: Track, *, max_candidates: int = 500) -> list[Track]:
         """Tracks eligible to follow the seed (same library, excluding itself)."""
         stmt = (
