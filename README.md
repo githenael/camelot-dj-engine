@@ -41,6 +41,9 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 # No database setup needed: defaults to a local SQLite db at ~/.camelot/camelot.db
+# Trying the bundled sample library? Its audio files don't exist on your
+# machine, so turn off the missing-file check or every track is hidden:
+export CHECK_FILE_AVAILABILITY=false
 uvicorn app.main:app --reload
 # (optional) use Postgres instead:
 # export DATABASE_URL=postgresql+psycopg://dj:dj@localhost:5432/dj

@@ -91,3 +91,17 @@ class TestPlannerBpmFilter:
             json={"library_id": lib, "min_bpm": 200, "max_bpm": 210},
         )
         assert resp.status_code == 422
+
+
+def test_availability_check_can_be_disabled(monkeypatch):
+    """With CHECK_FILE_AVAILABILITY=false every track counts as available."""
+    from app.core.config import get_settings
+
+    clear_cache()
+    get_settings.cache_clear()
+    monkeypatch.setenv("CHECK_FILE_AVAILABILITY", "false")
+    try:
+        assert is_available("file://localhost/Music/definitely_missing.mp3")
+    finally:
+        get_settings.cache_clear()
+        clear_cache()

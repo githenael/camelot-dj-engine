@@ -59,9 +59,11 @@ def _commit_and_summarize(
     db: Session, library_id: int, parsed: ParseResult
 ) -> ImportSummary:
     db.commit()
-    library = TrackRepository(db).get_library_or_none(library_id)
+    repo = TrackRepository(db)
+    library_out = LibraryOut.model_validate(repo.get_library_or_none(library_id))
+    library_out.track_count = repo.track_counts_by_library().get(library_id, 0)
     return ImportSummary(
-        library=LibraryOut.model_validate(library),
+        library=library_out,
         tracks_imported=len(parsed.tracks),
         tracks_skipped=len([w for w in parsed.warnings if w.startswith("Skipped")]),
         warnings=parsed.warnings[:50],

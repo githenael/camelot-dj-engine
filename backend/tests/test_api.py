@@ -78,6 +78,10 @@ class TestLibraryManagement:
         match = next(x for x in libs if x["id"] == lib)
         assert match["track_count"] == 5
 
+    def test_import_summary_counts_tracks(self, client, serato_csv):
+        summary = _import(client, serato_csv).json()
+        assert summary["library"]["track_count"] == summary["tracks_imported"] == 5
+
     def test_delete_library_removes_tracks(self, client, serato_csv):
         lib = _import(client, serato_csv).json()["library"]["id"]
         assert client.delete(f"/api/v1/libraries/{lib}").status_code == 204
