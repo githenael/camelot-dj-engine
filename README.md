@@ -1,7 +1,7 @@
 # Camelot · DJ Transition Engine
 
-![Camelot recommending the next tracks after an afro-house song, with confidence scores and reasons](docs/screenshot.png)
-<sub>Screenshot uses a sample crate of made-up tracks.</sub>
+![Demo: picking a track, reading the recommendations, then switching intent to Build energy](docs/demo.gif)
+<sub>Recorded with a sample crate of made-up tracks.</sub>
 
 Camelot recommends what to play next from your own DJ library. Import a Rekordbox or Serato export, pick the track that's playing, and it ranks the next five by tempo, harmonic fit on the Camelot wheel, genre and energy, each with a confidence score and a plain-English reason. A live assistant and a set planner build on the same engine, and sets export back to Rekordbox. Built with Python, FastAPI and SQLAlchemy (SQLite locally, PostgreSQL in Docker), a Next.js 14 and TypeScript frontend, and a Tauri desktop app, with pytest running in GitHub Actions CI.
 
