@@ -5,7 +5,7 @@
 
 Camelot recommends what to play next from your own DJ library. Import a Rekordbox or Serato export, pick the track that's playing, and it ranks the next five by tempo, harmonic fit on the Camelot wheel, genre and energy, each with a confidence score and a plain-English reason. A live assistant and a set planner build on the same engine, and sets export back to Rekordbox. Built with Python, FastAPI and SQLAlchemy (SQLite locally, PostgreSQL in Docker), a Next.js 14 and TypeScript frontend, and a Tauri desktop app, with pytest running in GitHub Actions CI.
 
-**Try it:** see [Quick start](#quick-start-docker) to run it locally in one command, or [`docs/online.md`](docs/online.md) for the online version.
+**Try it:** [camelot-dj-engine.vercel.app](https://camelot-dj-engine.vercel.app). It opens with a sample crate, no sign-up needed. To run it on your own computer, see [Quick start](#quick-start-docker).
 
 
 ## Stack

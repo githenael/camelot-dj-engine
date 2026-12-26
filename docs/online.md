@@ -1,5 +1,7 @@
 # Camelot online
 
+Live at [camelot-dj-engine.vercel.app](https://camelot-dj-engine.vercel.app).
+
 The same app, shared by many visitors. Set `HOSTED=true` on the backend and:
 
 - **Every visitor gets a private workspace.** The browser makes a random 192-bit id,
