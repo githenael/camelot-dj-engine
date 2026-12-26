@@ -90,6 +90,9 @@ returns the result. Two sources ship today:
   bpm/key tie-breaking. `started_at` (unix seconds the track went on-air) is
   optional and drives the booth's time-remaining countdown.
 
+- **Pushed from the DJ's computer** (`source: "serato_browser"` or `"rekordbox"`) — for
+  the online version, and for Rekordbox everywhere. See [`online.md`](online.md).
+
 ### Limitations of file-based sync
 
 - **No live/pitched BPM.** Serato history (and this contract) carry the *tagged*

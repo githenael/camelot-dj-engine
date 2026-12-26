@@ -25,6 +25,11 @@ class Library(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     source: Mapped[str] = mapped_column(String(32), nullable=False)  # rekordbox|serato
+    # Who the library belongs to. Always "local" on a single-user install; a
+    # random per-browser id on the hosted version.
+    workspace: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="local", server_default="local", index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     tracks: Mapped[list[Track]] = relationship(

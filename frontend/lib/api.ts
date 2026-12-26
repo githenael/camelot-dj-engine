@@ -10,11 +10,19 @@ import type {
   SetPlanRequest,
   SetPlanResponse,
   StartLiveRequest,
+  ServerMeta,
   Track,
 } from "./types";
+import { workspaceId } from "./workspace";
 
-const API_URL =
+export const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+
+function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set("X-Camelot-Workspace", workspaceId());
+  return fetch(url, { ...init, headers });
+}
 
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -30,14 +38,30 @@ async function handle<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export async function getMeta(): Promise<ServerMeta> {
+  return handle<ServerMeta>(await apiFetch(`${API_URL}/api/v1/meta`));
+}
+
+export async function importSample(): Promise<ImportSummary> {
+  return handle<ImportSummary>(
+    await apiFetch(`${API_URL}/api/v1/imports/sample`, { method: "POST" })
+  );
+}
+
+/** With a `name`, replaces an earlier import of the same name and source. */
 export async function importLibrary(
   file: File,
-  source?: string
+  source?: string,
+  name?: string
 ): Promise<ImportSummary> {
   const form = new FormData();
   form.append("file", file);
   if (source) form.append("source", source);
-  const res = await fetch(`${API_URL}/api/v1/imports`, {
+  if (name) {
+    form.append("name", name);
+    form.append("replace", "true");
+  }
+  const res = await apiFetch(`${API_URL}/api/v1/imports`, {
     method: "POST",
     body: form,
   });
@@ -45,11 +69,11 @@ export async function importLibrary(
 }
 
 export async function listLibraries(): Promise<Library[]> {
-  return handle<Library[]>(await fetch(`${API_URL}/api/v1/libraries`));
+  return handle<Library[]>(await apiFetch(`${API_URL}/api/v1/libraries`));
 }
 
 export async function deleteLibrary(id: number): Promise<void> {
-  const res = await fetch(`${API_URL}/api/v1/libraries/${id}`, {
+  const res = await apiFetch(`${API_URL}/api/v1/libraries/${id}`, {
     method: "DELETE",
   });
   if (!res.ok && res.status !== 204) {
@@ -61,7 +85,7 @@ export async function listTracks(search?: string): Promise<Track[]> {
   const url = new URL(`${API_URL}/api/v1/tracks`);
   if (search) url.searchParams.set("search", search);
   url.searchParams.set("limit", "500");
-  return handle<Track[]>(await fetch(url.toString()));
+  return handle<Track[]>(await apiFetch(url.toString()));
 }
 
 export async function getRecommendations(
@@ -72,14 +96,14 @@ export async function getRecommendations(
   const url = new URL(`${API_URL}/api/v1/recommendations/${trackId}`);
   url.searchParams.set("limit", String(limit));
   if (intent) url.searchParams.set("intent", intent);
-  return handle<RecommendationResponse>(await fetch(url.toString()));
+  return handle<RecommendationResponse>(await apiFetch(url.toString()));
 }
 
 export async function getMixRecommendations(
   body: MixStateRequest,
   signal?: AbortSignal
 ): Promise<MixRecommendationResponse> {
-  const res = await fetch(`${API_URL}/api/v1/recommendations/mix`, {
+  const res = await apiFetch(`${API_URL}/api/v1/recommendations/mix`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -92,7 +116,7 @@ export async function planSet(
   body: SetPlanRequest,
   signal?: AbortSignal
 ): Promise<SetPlanResponse> {
-  const res = await fetch(`${API_URL}/api/v1/sets/plan`, {
+  const res = await apiFetch(`${API_URL}/api/v1/sets/plan`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -104,7 +128,7 @@ export async function planSet(
 export async function startLiveSession(
   body: StartLiveRequest
 ): Promise<LiveStateResponse> {
-  const res = await fetch(`${API_URL}/api/v1/live/start`, {
+  const res = await apiFetch(`${API_URL}/api/v1/live/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -112,9 +136,21 @@ export async function startLiveSession(
   return handle<LiveStateResponse>(res);
 }
 
+export async function sendSeratoSession(
+  bytes: ArrayBuffer
+): Promise<LiveStateResponse> {
+  return handle<LiveStateResponse>(
+    await apiFetch(`${API_URL}/api/v1/live/serato-session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: bytes,
+    })
+  );
+}
+
 export async function stopLiveSession(): Promise<LiveStateResponse> {
   return handle<LiveStateResponse>(
-    await fetch(`${API_URL}/api/v1/live/stop`, { method: "POST" })
+    await apiFetch(`${API_URL}/api/v1/live/stop`, { method: "POST" })
   );
 }
 
@@ -122,7 +158,7 @@ export async function getLiveState(
   signal?: AbortSignal
 ): Promise<LiveStateResponse> {
   return handle<LiveStateResponse>(
-    await fetch(`${API_URL}/api/v1/live/state`, { signal })
+    await apiFetch(`${API_URL}/api/v1/live/state`, { signal })
   );
 }
 
@@ -131,7 +167,7 @@ export async function exportPlaylist(
   format: ExportFormat,
   name?: string
 ): Promise<void> {
-  const res = await fetch(`${API_URL}/api/v1/export`, {
+  const res = await apiFetch(`${API_URL}/api/v1/export`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ track_ids: trackIds, format, name }),

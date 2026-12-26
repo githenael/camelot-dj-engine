@@ -77,6 +77,9 @@ Represent what is happening live and make it the recommendation input.
 - [x] **Serato live history** source: reads the newest
   `_Serato_/History/Sessions/*.session` directly (deck/path/title/artist/BPM/key
   from reverse-engineered `adat` fields) — real, no extra hardware
+- [x] **Online sync**: the page follows Serato's history from the browser, and
+  `bridge/rekordbox_helper.py` reports Rekordbox's play history (see `online.md`)
+- [ ] Try both online routes during a real set
 - [x] **Now-playing file** source: universal JSON contract any DJ-software bridge
   can write (`~/.camelot/now_playing.json`), local-first
 - [x] **Path-based matching**: resolve reported decks to library tracks by file

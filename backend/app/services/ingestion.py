@@ -1,11 +1,13 @@
 """Ingestion use-case: pick a parser, normalize, persist a library + tracks."""
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app.models.track import Playlist, PlaylistTrack, Track
+from app.core.config import get_settings
+from app.models.track import Library, Playlist, PlaylistTrack, Track
 from app.repositories.track_repository import TrackRepository
 from app.services.parsers import (
     LibraryParser,
@@ -18,6 +20,23 @@ from app.services.serato_library import read_serato_folder
 
 class UnsupportedFormatError(ValueError):
     pass
+
+
+class TooManyLibrariesError(ValueError):
+    pass
+
+
+def delete_expired_libraries(db: Session) -> int:
+    """Hosted cleanup: drop libraries past the retention period. Commits."""
+    settings = get_settings()
+    if not settings.hosted:
+        return 0
+    cutoff = datetime.now(UTC) - timedelta(days=settings.workspace_retention_days)
+    expired = TrackRepository(db).expired_library_ids(cutoff)
+    for library_id in expired:
+        db.delete(db.get(Library, library_id))
+    db.commit()
+    return len(expired)
 
 
 class IngestionService:
@@ -48,10 +67,26 @@ class IngestionService:
         filename: str | None = None,
         source: str | None = None,
         name: str | None = None,
+        replace: bool = False,
     ) -> tuple[int, ParseResult]:
-        """Parse + persist uploaded bytes. Returns (library_id, parse_result)."""
+        """Parse + persist uploaded bytes. Returns (library_id, parse_result).
+
+        ``replace`` drops earlier imports with the same name and source, so
+        reconnecting the same DJ software refreshes the library."""
         parser = self._select_parser(raw, filename, source)
         parsed = parser.parse(raw, filename)
+        if replace:
+            for old in self.repo.find_libraries(
+                name=name or parsed.name, source=parser.source
+            ):
+                self.repo.delete_library(old.id)
+        settings = get_settings()
+        if settings.hosted:
+            delete_expired_libraries(self.db)
+            if len(self.repo.list_libraries()) >= settings.max_libraries_per_workspace:
+                raise TooManyLibrariesError(
+                    "You've reached the library limit. Delete one to import another."
+                )
         return self._persist(parser.source, parsed, name)
 
     def import_local_path(

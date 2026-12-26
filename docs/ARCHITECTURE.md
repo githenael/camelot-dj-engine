@@ -81,9 +81,9 @@ domain (`core/*`) has **no I/O** and is fully unit-testable.
 - `services/export/` — Rekordbox XML + Serato crate writers + `ExportService`.
 - `services/set_planner_service.py` — DB <-> set planner bridge.
 - `services/live/` — `matcher.TrackMatcher` (reported deck -> stored track) and
-  `session_service.LiveSessionService` (one active session per process).
+  `session_service.LiveSessionService` (one session per workspace, in memory).
 - `api/v1/endpoints/` — `tracks`, `imports`, `recommendations`, `exports`,
-  `sets`, `live`.
+  `sets`, `live`, `meta`. Online mode (`HOSTED=true`) is described in `online.md`.
 
 ## 5. Data model
 

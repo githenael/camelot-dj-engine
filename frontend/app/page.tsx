@@ -1,9 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getRecommendations, listLibraries, listTracks } from "@/lib/api";
+import {
+  getMeta,
+  getRecommendations,
+  importSample,
+  listLibraries,
+  listTracks,
+} from "@/lib/api";
 import { fetchWithRetry, pickLibraryId } from "@/lib/libraries";
-import type { Intent, Library, RecommendationItem, Track } from "@/lib/types";
+import type { Intent, Library, RecommendationItem, ServerMeta, Track } from "@/lib/types";
 import { ImportPanel } from "@/components/ImportPanel";
 import { LibraryManager } from "@/components/LibraryManager";
 import { TrackPicker } from "@/components/TrackPicker";
@@ -18,6 +24,7 @@ type Mode = "library" | "live" | "plan";
 
 export default function Home() {
   const [libraries, setLibraries] = useState<Library[]>([]);
+  const [meta, setMeta] = useState<ServerMeta | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [mode, setMode] = useState<Mode>("library");
   const [selected, setSelected] = useState<Track | null>(null);
@@ -41,10 +48,12 @@ export default function Home() {
   const refreshTracks = useCallback(async () => {
     try {
       setError(null);
-      const [libs, all] = await Promise.all([
+      const [server, libs, all] = await Promise.all([
+        fetchWithRetry(() => getMeta()),
         fetchWithRetry(() => listLibraries()),
         fetchWithRetry(() => listTracks()),
       ]);
+      setMeta(server);
       setLibraries(libs);
       // Hide tracks whose audio file is missing (e.g. unplugged USB / deleted) —
       // they can't be played, so they shouldn't be pickable or suggested.
@@ -61,9 +70,20 @@ export default function Home() {
     [libraries, tracks]
   );
 
-  useEffect(() => {
-    refreshTracks();
+  // First visit online: start with the sample crate so there's something to try.
+  const start = useCallback(async () => {
+    try {
+      const server = await fetchWithRetry(() => getMeta());
+      if (server.hosted && (await listLibraries()).length === 0) await importSample();
+    } catch {
+      /* refreshTracks reports what went wrong */
+    }
+    await refreshTracks();
   }, [refreshTracks]);
+
+  useEffect(() => {
+    start();
+  }, [start]);
 
   useEffect(() => {
     if (!selected) {
@@ -126,13 +146,15 @@ export default function Home() {
           tracks={tracks}
           libraryId={liveLibraryId}
           backendError={error}
+          hosted={meta?.hosted ?? false}
+          onLibraryChanged={refreshTracks}
           onSyncDecks={syncDecks}
         />
       ) : (
       <div className="grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <ImportPanel onImported={refreshTracks} />
-          <LibraryManager onChanged={refreshTracks} />
+          <ImportPanel meta={meta} onImported={refreshTracks} />
+          <LibraryManager libraries={libraries} onChanged={refreshTracks} />
           {mode === "library" && (
             <TrackPicker
               tracks={tracks}

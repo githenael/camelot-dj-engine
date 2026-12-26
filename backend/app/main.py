@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.db.session import init_db
+from app.db.session import SessionLocal, init_db
+from app.services.ingestion import delete_expired_libraries
 
 settings = get_settings()
 
@@ -17,6 +18,8 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     # MVP bootstrap: create tables if they don't exist (Alembic in production).
     init_db()
+    with SessionLocal() as db:
+        delete_expired_libraries(db)
     yield
 
 

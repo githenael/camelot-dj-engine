@@ -81,11 +81,21 @@ export interface MixRecommendationResponse {
   recommendations: RecommendationItem[];
 }
 
-export type LiveSourceKind = "simulator" | "file" | "serato";
+export interface ServerMeta {
+  hosted: boolean;
+  retention_days: number | null;
+}
+
+export type LiveSourceKind =
+  | "simulator"
+  | "file"
+  | "serato"
+  | "serato_browser"
+  | "rekordbox";
 
 export interface StartLiveRequest {
   source: LiveSourceKind;
-  library_id: number;
+  library_id?: number;
   interval_seconds?: number;
   start_track_id?: number;
   file_path?: string;
@@ -115,6 +125,7 @@ export interface LiveStateResponse {
   source_kind: LiveSourceKind | null;
   library_id: number | null;
   decks: LiveDeck[];
+  seconds_since_push: number | null;
 }
 
 export type EnergyCurve = "build" | "peak" | "wave" | "cooldown" | "steady";

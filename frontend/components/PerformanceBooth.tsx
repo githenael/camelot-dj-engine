@@ -4,13 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getLiveState,
   getMixRecommendations,
+  importLibrary,
+  sendSeratoSession,
   startLiveSession,
   stopLiveSession,
 } from "@/lib/api";
+import {
+  canReadFolders,
+  pickSeratoFolder,
+  readDatabase,
+  watchSessions,
+  type SeratoFolder,
+} from "@/lib/seratoFolder";
 import type {
   Intent,
   LiveDeck,
   LiveSourceKind,
+  LiveStateResponse,
   MixAnchor,
   RecommendationItem,
   Track,
@@ -19,24 +29,39 @@ import { Deck } from "@/components/Deck";
 import { BrowserTable } from "@/components/BrowserTable";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
+import { RekordboxHelp } from "@/components/RekordboxHelp";
 
 const SLOTS = 4;
 const LIVE_POLL_MS = 2500;
+// The Rekordbox helper reports at least every 10 seconds.
+const HELPER_SILENT_SECONDS = 30;
+
+const SOURCE_NAMES: Record<LiveSourceKind, string> = {
+  simulator: "the auto-DJ",
+  file: "the now-playing file",
+  serato: "Serato",
+  serato_browser: "Serato",
+  rekordbox: "Rekordbox",
+};
 
 // The booth is a read-only mirror of your DJ software: decks are populated by
-// the live-sync layer (Serato history / simulator), not by hand. Queueing
-// happens in Serato; Camelot just reflects it and suggests what mixes next.
+// the live-sync layer (Serato, Rekordbox or the simulator), not by hand. Queueing
+// happens in your DJ software; Camelot just reflects it and suggests what mixes next.
 export function PerformanceBooth({
   slots,
   tracks,
   libraryId,
   backendError,
+  hosted,
+  onLibraryChanged,
   onSyncDecks,
 }: {
   slots: (Track | null)[];
   tracks: Track[];
   libraryId: number | null;
   backendError?: string | null;
+  hosted: boolean;
+  onLibraryChanged: () => void;
   onSyncDecks: (next: (Track | null)[]) => void;
 }) {
   const [intent, setIntent] = useState<Intent | "">("");
@@ -48,7 +73,11 @@ export function PerformanceBooth({
 
   // ----- live sync -----
   const [syncOn, setSyncOn] = useState(false);
-  const [sourceKind, setSourceKind] = useState<LiveSourceKind>("serato");
+  const [chosenSource, setSourceKind] = useState<LiveSourceKind | null>(null);
+  const sourceKind = chosenSource ?? (hosted ? "simulator" : "serato");
+  const [connecting, setConnecting] = useState(false);
+  const [seratoFolder, setSeratoFolder] = useState<SeratoFolder | null>(null);
+  const [helperSilentFor, setHelperSilentFor] = useState<number | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveInfo, setLiveInfo] = useState<{
     source: string;
@@ -61,6 +90,14 @@ export function PerformanceBooth({
   >([]);
   const syncRef = useRef(onSyncDecks);
   syncRef.current = onSyncDecks;
+  const libraryChangedRef = useRef(onLibraryChanged);
+  libraryChangedRef.current = onLibraryChanged;
+
+  // Rekordbox and Serato online bring their own library with them.
+  const needsLibrary = sourceKind !== "rekordbox" && sourceKind !== "serato_browser";
+  const blocked = needsLibrary && libraryId == null;
+  const helperConnected =
+    helperSilentFor != null && helperSilentFor < HELPER_SILENT_SECONDS;
 
   const active = useMemo(() => slots.filter(Boolean) as Track[], [slots]);
   const activeIds = useMemo(() => new Set(active.map((t) => t.id)), [active]);
@@ -109,17 +146,32 @@ export function PerformanceBooth({
   }, [refresh]);
 
   // Live sync: start a backend session and poll deck state, mirroring it into
-  // the booth's slots. A future Rekordbox/Serato bridge feeds the same endpoint.
+  // the booth's slots. For Serato online, this page is also what reads the
+  // history file; for Rekordbox, a helper on the DJ's computer reports it.
+  const liveLibraryId = needsLibrary ? libraryId : null;
   useEffect(() => {
     if (!syncOn) return;
-    if (libraryId == null) {
+    if (needsLibrary && liveLibraryId == null) {
       setLiveError("Import a library before going live.");
       setSyncOn(false);
       return;
     }
     let timer: ReturnType<typeof setInterval> | null = null;
+    let stopWatching: (() => void) | null = null;
+    let helperSeen = false;
     let cancelled = false;
     const ctrl = new AbortController();
+
+    function show(state: LiveStateResponse) {
+      if (cancelled || !state.active) return;
+      setLiveError(null);
+      setHelperSilentFor(state.seconds_since_push);
+      if (sourceKind === "rekordbox" && state.seconds_since_push != null && !helperSeen) {
+        helperSeen = true; // it sends the library before its first report
+        libraryChangedRef.current();
+      }
+      applyState(state.decks, SOURCE_NAMES[sourceKind]);
+    }
 
     function applyState(decks: LiveDeck[], source: string) {
       const next: (Track | null)[] = Array(SLOTS).fill(null);
@@ -149,19 +201,26 @@ export function PerformanceBooth({
         setLiveError(null);
         const started = await startLiveSession({
           source: sourceKind,
-          library_id: libraryId,
+          library_id: liveLibraryId ?? undefined,
           interval_seconds: 20,
         });
         if (cancelled) return;
-        applyState(started.decks, started.source ?? sourceKind);
+        show(started);
+        if (sourceKind === "serato_browser" && seratoFolder?.sessions) {
+          stopWatching = watchSessions(
+            seratoFolder.sessions,
+            async (bytes) => show(await sendSeratoSession(bytes)),
+            (e) => {
+              if (!cancelled)
+                setLiveError(e instanceof Error ? e.message : "Couldn't read Serato's history.");
+            }
+          );
+        }
         timer = setInterval(async () => {
           try {
-            const state = await getLiveState(ctrl.signal);
-            if (!cancelled && state.active) {
-              applyState(state.decks, state.source ?? sourceKind);
-            }
+            show(await getLiveState(ctrl.signal));
           } catch (e) {
-            if (e instanceof DOMException && e.name === "AbortError") return;
+            if (cancelled) return;
             setLiveError(e instanceof Error ? e.message : "Live poll failed.");
           }
         }, LIVE_POLL_MS);
@@ -177,28 +236,57 @@ export function PerformanceBooth({
       cancelled = true;
       ctrl.abort();
       if (timer) clearInterval(timer);
+      stopWatching?.();
       setLiveMeta([]);
+      setHelperSilentFor(null);
       stopLiveSession().catch(() => {});
     };
-  }, [syncOn, sourceKind, libraryId]);
+  }, [syncOn, sourceKind, needsLibrary, liveLibraryId, seratoFolder]);
+
+  async function toggleLive() {
+    if (syncOn) return setSyncOn(false);
+    if (sourceKind !== "serato_browser" || seratoFolder) return setSyncOn(true);
+    // First time with Serato online: get the folder, then its library.
+    setConnecting(true);
+    setLiveError(null);
+    try {
+      const folder = await pickSeratoFolder();
+      if (!folder) return;
+      if (!folder.sessions) {
+        throw new Error(
+          "That folder has no play history. Pick the _Serato_ folder in your Music folder."
+        );
+      }
+      await importLibrary(await readDatabase(folder), "serato", folder.libraryName);
+      onLibraryChanged();
+      setSeratoFolder(folder);
+      setSyncOn(true);
+    } catch (e) {
+      setLiveError(e instanceof Error ? e.message : "Couldn't open that folder.");
+    } finally {
+      setConnecting(false);
+    }
+  }
 
   return (
     <div className="booth">
       <div className="live-bar">
         <button
           className={`live-toggle ${syncOn ? "on" : ""}`}
-          onClick={() => setSyncOn((v) => !v)}
-          disabled={libraryId == null}
+          onClick={toggleLive}
+          disabled={
+            blocked || connecting || (sourceKind === "serato_browser" && !canReadFolders())
+          }
           title={
-            libraryId == null
+            blocked
               ? backendError ?? "Import a library before going live."
               : undefined
           }
         >
           <span className="live-dot" />
-          {syncOn ? "LIVE" : "Go live"}
+          {syncOn ? "LIVE" : connecting ? "Connecting…" : "Go live"}
         </button>
-        {libraryId == null && (
+        {blocked && (
           <span className="error">
             {backendError ?? "Import a library before going live."}
           </span>
@@ -206,13 +294,24 @@ export function PerformanceBooth({
         <select
           className="select live-source"
           value={sourceKind}
-          disabled={syncOn}
+          disabled={syncOn || connecting}
+          aria-label="Live source"
           onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
         >
-          <option value="serato">Serato (live history)</option>
-          <option value="simulator">Simulator (auto-DJ)</option>
+          {hosted ? (
+            <>
+              <option value="simulator">Demo (auto-DJ)</option>
+              <option value="serato_browser">Serato</option>
+            </>
+          ) : (
+            <>
+              <option value="serato">Serato (live history)</option>
+              <option value="simulator">Simulator (auto-DJ)</option>
+            </>
+          )}
+          <option value="rekordbox">Rekordbox</option>
         </select>
-        {syncOn && liveInfo && (
+        {syncOn && liveInfo && (sourceKind !== "rekordbox" || helperConnected) && (
           <span className="muted">
             ◉ synced from {liveInfo.source} · {liveInfo.updatedAt}
             {liveInfo.unmatched > 0
@@ -220,8 +319,24 @@ export function PerformanceBooth({
               : ""}
           </span>
         )}
-        {liveError && <span className="error">{liveError}</span>}
+        {syncOn && sourceKind === "rekordbox" && !helperConnected && (
+          <span className="muted" role="status">
+            {helperSilentFor == null
+              ? "Waiting for the helper to connect"
+              : "The helper stopped reporting. Is it still running?"}
+          </span>
+        )}
+        {liveError && <span className="error" role="alert">{liveError}</span>}
       </div>
+
+      {sourceKind === "serato_browser" && !seratoFolder && (
+        <p className="connect-note">
+          {canReadFolders()
+            ? "Press Go live and choose the _Serato_ folder inside your Music folder. Camelot reads your library and follows what you play. It can't change your files, and your music is never uploaded. Keep this tab open while you play."
+            : "Serato sync needs Chrome or Edge on the computer you DJ with."}
+        </p>
+      )}
+      {sourceKind === "rekordbox" && syncOn && !helperConnected && <RekordboxHelp />}
 
       <div className="booth-bar">
         <div>

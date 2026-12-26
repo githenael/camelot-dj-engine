@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_workspace_db
 from app.schemas.export import ExportRequest
 from app.services.export import ExportService, NoTracksError
 
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/export", tags=["export"])
 
 
 @router.post("")
-def export_playlist(req: ExportRequest, db: Session = Depends(get_db)) -> Response:
+def export_playlist(req: ExportRequest, db: Session = Depends(get_workspace_db)) -> Response:
     service = ExportService(db)
     try:
         result = service.export(req.track_ids, req.format, req.name)

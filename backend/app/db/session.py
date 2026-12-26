@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -35,6 +36,26 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def add_missing_columns(bind: Engine) -> None:
+    """Bring databases made before workspaces existed up to date.
+
+    ``create_all`` only creates missing tables, so an existing install needs the
+    new column added. Every library already there belongs to the local user.
+    """
+    columns = {c["name"] for c in inspect(bind).get_columns("libraries")}
+    if "workspace" not in columns:
+        with bind.begin() as conn:
+            conn.execute(
+                text(
+                    "ALTER TABLE libraries ADD COLUMN workspace "
+                    "VARCHAR(64) NOT NULL DEFAULT 'local'"
+                )
+            )
+            conn.execute(
+                text("CREATE INDEX ix_libraries_workspace ON libraries (workspace)")
+            )
+
+
 def init_db() -> None:
     """Create the local data dir + tables for the MVP (Alembic in production)."""
     # Import models so they register on the metadata before create_all.
@@ -43,3 +64,4 @@ def init_db() -> None:
 
     _settings.ensure_data_dir()
     Base.metadata.create_all(bind=engine)
+    add_missing_columns(engine)
