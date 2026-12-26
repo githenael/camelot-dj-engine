@@ -14,9 +14,9 @@ from app.services.live.matcher import TrackMatcher
 
 @pytest.fixture(autouse=True)
 def _reset_live_session():
-    session_service._ACTIVE = None
+    session_service.clear_sessions()
     yield
-    session_service._ACTIVE = None
+    session_service.clear_sessions()
 
 
 def _f(id_: int, **kw) -> TrackFeatures:

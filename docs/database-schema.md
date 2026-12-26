@@ -37,6 +37,7 @@ A single import = one library. Lets a user keep multiple exports separate.
 | id          | SERIAL PK     |                                        |
 | name        | TEXT NOT NULL | e.g. "My Rekordbox 2024-06"            |
 | source      | TEXT NOT NULL | `rekordbox` \| `serato`                |
+| workspace   | TEXT NOT NULL | `local`, or a visitor's random id online  |
 | created_at  | TIMESTAMPTZ   | default now()                          |
 
 ### `tracks`

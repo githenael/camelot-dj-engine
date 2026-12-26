@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_workspace_db
 from app.schemas.recommendation import ScoreComponents
 from app.schemas.setplan import (
     SetPlanRequest,
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/sets", tags=["sets"])
 
 
 @router.post("/plan", response_model=SetPlanResponse)
-def plan_set(body: SetPlanRequest, db: Session = Depends(get_db)) -> SetPlanResponse:
+def plan_set(body: SetPlanRequest, db: Session = Depends(get_workspace_db)) -> SetPlanResponse:
     """Plan a set: start genre/track -> end genre over a duration + energy curve."""
     service = SetPlannerService(db)
     try:

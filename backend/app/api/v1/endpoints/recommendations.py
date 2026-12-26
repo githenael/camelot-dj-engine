@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_workspace_db
 from app.core import recommendation as engine
 from app.models.track import Track
 from app.schemas.recommendation import (
@@ -56,7 +56,7 @@ def get_recommendations(
     w_harmonic: float | None = Query(default=None, ge=0),
     w_energy: float | None = Query(default=None, ge=0),
     w_genre: float | None = Query(default=None, ge=0),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_workspace_db),
 ) -> RecommendationResponse:
     weights = None
     overrides = [w_bpm, w_harmonic, w_energy, w_genre]
@@ -86,7 +86,7 @@ def get_recommendations(
 @router.post("/mix", response_model=MixRecommendationResponse)
 def recommend_for_mix_state(
     body: MixStateRequest,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_workspace_db),
 ) -> MixRecommendationResponse:
     """Recommend the next track for a live mix (1-4 active decks + intent)."""
     service = RecommendationService(db)

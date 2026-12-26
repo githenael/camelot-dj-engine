@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     # runs on a different machine from the music, e.g. the Docker/web demo.
     check_file_availability: bool = True
 
+    # Shared online version. Every visitor gets a private workspace (a random id
+    # their browser keeps), and anything that would read this server's own disk
+    # is switched off. See docs/online.md.
+    hosted: bool = False
+    workspace_retention_days: int = 30  # hosted libraries are deleted after this
+    max_upload_mb: int = 60
+    max_libraries_per_workspace: int = 6
+
     # Default recommendation tuning (overridable per-request).
     weight_bpm: float = 0.30
     weight_harmonic: float = 0.35
@@ -50,6 +58,11 @@ class Settings(BaseSettings):
     @property
     def effective_database_url(self) -> str:
         if self.database_url:
+            # Hosts such as Railway hand out postgres:// or postgresql:// URLs;
+            # name the driver we install (psycopg 3) explicitly.
+            for prefix in ("postgres://", "postgresql://"):
+                if self.database_url.startswith(prefix):
+                    return "postgresql+psycopg://" + self.database_url[len(prefix):]
             return self.database_url
         return f"sqlite+pysqlite:///{self.resolved_data_dir / 'camelot.db'}"
 

@@ -32,7 +32,7 @@ a = Analysis(
     ["desktop_sidecar.py"],
     pathex=["."],
     binaries=[],
-    datas=[],
+    datas=[("app/data", "app/data")],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

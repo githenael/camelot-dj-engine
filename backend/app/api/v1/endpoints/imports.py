@@ -1,17 +1,27 @@
 """Library import endpoint."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_workspace_db, local_only
+from app.core.config import get_settings
 from app.repositories.track_repository import TrackRepository
 from app.schemas.track import ImportSummary, LibraryOut, LocalImportRequest
-from app.services.ingestion import IngestionService, UnsupportedFormatError
+from app.services.ingestion import (
+    IngestionService,
+    TooManyLibrariesError,
+    UnsupportedFormatError,
+)
 from app.services.parsers import ParseResult
 from app.services.recommendation_service import clear_index_cache
 
 router = APIRouter(prefix="/imports", tags=["imports"])
+
+SAMPLE_CRATE = Path(__file__).resolve().parents[3] / "data" / "sample_crate.xml"
+SAMPLE_NAME = "Sample crate"
 
 
 @router.post("", response_model=ImportSummary, status_code=201)
@@ -21,8 +31,16 @@ async def import_library(
         default=None, description="rekordbox | serato (auto-detected if omitted)"
     ),
     name: str | None = Form(default=None),
-    db: Session = Depends(get_db),
+    replace: bool = Form(
+        default=False, description="Replace an earlier import with the same name and source"
+    ),
+    db: Session = Depends(get_workspace_db),
 ) -> ImportSummary:
+    settings = get_settings()
+    if settings.hosted and (file.size or 0) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(
+            status_code=413, detail=f"Libraries over {settings.max_upload_mb} MB don't fit here."
+        )
     raw = await file.read()
     if not raw:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
@@ -30,16 +48,36 @@ async def import_library(
     service = IngestionService(db)
     try:
         library_id, parsed = service.import_library(
-            raw, filename=file.filename, source=source, name=name
+            raw, filename=file.filename, source=source, name=name, replace=replace
         )
     except UnsupportedFormatError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except TooManyLibrariesError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return _commit_and_summarize(db, library_id, parsed)
 
 
-@router.post("/local", response_model=ImportSummary, status_code=201)
-def import_local(req: LocalImportRequest, db: Session = Depends(get_db)) -> ImportSummary:
+@router.post("/sample", response_model=ImportSummary, status_code=201)
+def import_sample(db: Session = Depends(get_workspace_db)) -> ImportSummary:
+    """Load the bundled crate of made-up tracks. Safe to call twice."""
+    library_id, parsed = IngestionService(db).import_library(
+        SAMPLE_CRATE.read_bytes(),
+        filename=SAMPLE_CRATE.name,
+        source="rekordbox",
+        name=SAMPLE_NAME,
+        replace=True,
+    )
+    return _commit_and_summarize(db, library_id, parsed)
+
+
+@router.post(
+    "/local",
+    response_model=ImportSummary,
+    status_code=201,
+    dependencies=[Depends(local_only)],
+)
+def import_local(req: LocalImportRequest, db: Session = Depends(get_workspace_db)) -> ImportSummary:
     """Import from a path on the machine running the backend (local-first).
 
     Accepts a Rekordbox XML / Serato file, or a folder containing ``_Serato_``.

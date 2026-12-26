@@ -78,7 +78,9 @@ def is_available(file_path: str | None) -> bool:
     # Imported lazily so tests and callers can toggle the setting via env.
     from app.core.config import get_settings
 
-    if not get_settings().check_file_availability:
+    settings = get_settings()
+    # A hosted server never holds the visitor's music, so it can't judge.
+    if settings.hosted or not settings.check_file_availability:
         return True
     if _exists(file_path):
         return True

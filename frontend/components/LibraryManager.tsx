@@ -1,25 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { deleteLibrary, listLibraries } from "@/lib/api";
+import { useState } from "react";
+import { deleteLibrary } from "@/lib/api";
 import type { Library } from "@/lib/types";
 
-export function LibraryManager({ onChanged }: { onChanged: () => void }) {
-  const [libraries, setLibraries] = useState<Library[]>([]);
+export function LibraryManager({
+  libraries,
+  onChanged,
+}: {
+  libraries: Library[];
+  onChanged: () => void;
+}) {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setLibraries(await listLibraries());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load libraries.");
-    }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   async function handleDelete(lib: Library) {
     if (
@@ -32,7 +25,6 @@ export function LibraryManager({ onChanged }: { onChanged: () => void }) {
     setError(null);
     try {
       await deleteLibrary(lib.id);
-      await refresh();
       onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Delete failed.");

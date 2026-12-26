@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
@@ -24,8 +25,10 @@ class _CachedIndex:
     file_paths: dict[int, str | None]
 
 
-# One index per library, rebuilt only when the library's contents change.
-_INDEX_CACHE: dict[int, _CachedIndex] = {}
+# One index per library, rebuilt only when the library's contents change. Bounded
+# (least recently used goes first) because the hosted version sees many visitors.
+_MAX_CACHED_INDEXES = 32
+_INDEX_CACHE: OrderedDict[int, _CachedIndex] = OrderedDict()
 _INDEX_LOCK = threading.Lock()
 
 
@@ -124,6 +127,8 @@ class RecommendationService:
         version = self.repo.library_version(library_id)
         with _INDEX_LOCK:
             cached = _INDEX_CACHE.get(library_id)
+            if cached is not None:
+                _INDEX_CACHE.move_to_end(library_id)
         if cached is not None and cached.version == version:
             return cached
         tracks = self.repo.library_tracks(library_id)
@@ -134,6 +139,9 @@ class RecommendationService:
         )
         with _INDEX_LOCK:
             _INDEX_CACHE[library_id] = cached
+            _INDEX_CACHE.move_to_end(library_id)
+            while len(_INDEX_CACHE) > _MAX_CACHED_INDEXES:
+                _INDEX_CACHE.popitem(last=False)
         return cached
 
     def _resolve_weights(

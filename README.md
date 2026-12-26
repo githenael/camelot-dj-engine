@@ -5,7 +5,7 @@
 
 Camelot recommends what to play next from your own DJ library. Import a Rekordbox or Serato export, pick the track that's playing, and it ranks the next five by tempo, harmonic fit on the Camelot wheel, genre and energy, each with a confidence score and a plain-English reason. A live assistant and a set planner build on the same engine, and sets export back to Rekordbox. Built with Python, FastAPI and SQLAlchemy (SQLite locally, PostgreSQL in Docker), a Next.js 14 and TypeScript frontend, and a Tauri desktop app, with pytest running in GitHub Actions CI.
 
-**Try it:** there's no hosted demo yet. See [Quick start](#quick-start-docker) to run it locally in one command.
+**Try it:** see [Quick start](#quick-start-docker) to run it locally in one command, or [`docs/online.md`](docs/online.md) for the online version.
 
 
 ## Stack
@@ -63,13 +63,17 @@ npm run dev
 cd backend
 pip install -r requirements.txt
 pytest          # runs against an in-memory SQLite db, no Postgres needed
+
+cd ../bridge    # the Rekordbox helper
+pip install -r requirements-dev.txt
+pytest          # builds an encrypted database in Rekordbox's format
 ```
 
 ## Three ways to use it
 
 **1. Library: what should I play next?** Pick the track that's playing and get the next five, ranked, each with a confidence score and the reasons (the GIF at the top). Switch the intent (build energy, maintain the vibe, switch genres, cool down) and the ranking changes.
 
-**2. Live assistant: follow along while you DJ.** Connect it to Serato's live history, or try the built-in auto-DJ simulator, and it mirrors up to four decks. It mixes toward the blend of what's on the decks (here 123 BPM, 9A, energy 6) and keeps suggesting the next track as you go.
+**2. Live assistant: follow along while you DJ.** Connect it to Serato's live history or to Rekordbox, or try the built-in auto-DJ simulator, and it mirrors up to four decks. This works in the online version too: the page follows Serato's history file from the browser, and [a small read-only helper](docs/online.md#live-sync-from-a-web-page) reports what Rekordbox is playing. It mixes toward the blend of what's on the decks (here 123 BPM, 9A, energy 6) and keeps suggesting the next track as you go.
 
 ![Live assistant: going live with the simulator, decks filling in, suggestions updating](docs/live.gif)
 
@@ -109,6 +113,7 @@ Reference docs:
 
 - [`docs/database-schema.md`](docs/database-schema.md) — schema design
 - [`docs/recommendation-algorithm.md`](docs/recommendation-algorithm.md) — scoring model
+- [`docs/online.md`](docs/online.md) — the online version: workspaces, live sync, deployment
 - [`docs/local-first-and-integrations.md`](docs/local-first-and-integrations.md) — local-first storage, Rekordbox/Serato import+export, packaging
 
 ## Project layout
@@ -117,6 +122,7 @@ Reference docs:
 dj-transition-engine/
 ├── backend/      FastAPI app (clean architecture: api → services → repositories → db)
 ├── frontend/     Next.js + TypeScript UI
+├── bridge/       Rekordbox helper that runs on the DJ's computer
 ├── docs/         Architecture, schema, algorithm, roadmap
 └── docker-compose.yml
 ```

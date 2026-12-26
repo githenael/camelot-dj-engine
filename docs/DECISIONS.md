@@ -3,6 +3,22 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-12-26 - Online version with live sync
+- Decision: Host the same app behind `HOSTED=true` rather than fork a demo. Each browser
+  gets a private workspace keyed by a random id sent as a header, enforced in
+  `TrackRepository` (the only place that queries), with no accounts.
+- Decision: Live state is **pushed** from the DJ's computer (`PushedSource`). Serato is
+  read by the page through the File System Access API; the raw session file is sent so
+  there is one parser, in Python. Rekordbox needs a local helper.
+- Decision: For Rekordbox, read the play history in its database instead of Pro DJ Link.
+  It works with any controller and no network setup. The cost: tracks appear only after
+  Rekordbox's "Playback time setting", and there's no deck number or played tempo. Pro
+  DJ Link stays open for that.
+- Decision: Sessions stay in process memory, so the hosted backend runs as one replica.
+- Tested: a changing Serato history in Chrome and the helper against an encrypted
+  database in Rekordbox's schema. Not yet tested against either app during a real set.
+- Status: adopted.
+
 ## 2026-06-03 - Desktop packaging: Tauri v2 + PyInstaller sidecar (Phase 11)
 - Decision: Package Camelot as a desktop app with **Tauri v2** (system WebView +
   Rust shell), **not Electron**. The Rust shell spawns the FastAPI backend as a
