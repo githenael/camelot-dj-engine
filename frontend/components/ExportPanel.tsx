@@ -28,19 +28,19 @@ export function ExportPanel({
   }
 
   return (
-    <div className="row" style={{ gap: 10, marginTop: 8, flexWrap: "wrap" }}>
-      <span className="muted">Export this set as</span>
+    <div className="inline export">
+      <label htmlFor="export-format">Save these as a</label>
       <select
-        className="select"
-        style={{ maxWidth: 200 }}
+        id="export-format"
+        className="input"
         value={format}
         onChange={(e) => setFormat(e.target.value as ExportFormat)}
       >
-        <option value="rekordbox">Rekordbox XML</option>
+        <option value="rekordbox">Rekordbox playlist (XML)</option>
         <option value="serato">Serato crate</option>
       </select>
-      <button className="btn" onClick={handleExport} disabled={busy || trackIds.length === 0}>
-        {busy ? "Exporting…" : "Download"}
+      <button className="plain" onClick={handleExport} disabled={busy || trackIds.length === 0}>
+        {busy ? "Saving…" : "Download"}
       </button>
       {error && <span className="error">{error}</span>}
     </div>

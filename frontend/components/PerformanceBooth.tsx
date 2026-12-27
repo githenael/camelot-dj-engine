@@ -25,6 +25,9 @@ import type {
   RecommendationItem,
   Track,
 } from "@/lib/types";
+import { facts } from "@/lib/facts";
+import { keyColor } from "@/lib/camelot";
+import { KeyBullet } from "@/components/KeyBullet";
 import { Deck } from "@/components/Deck";
 import { BrowserTable } from "@/components/BrowserTable";
 import { RecommendationCard } from "@/components/RecommendationCard";
@@ -37,7 +40,7 @@ const LIVE_POLL_MS = 2500;
 const HELPER_SILENT_SECONDS = 30;
 
 const SOURCE_NAMES: Record<LiveSourceKind, string> = {
-  simulator: "the auto-DJ",
+  simulator: "the demo",
   file: "the now-playing file",
   serato: "Serato",
   serato_browser: "Serato",
@@ -101,13 +104,6 @@ export function PerformanceBooth({
 
   const active = useMemo(() => slots.filter(Boolean) as Track[], [slots]);
   const activeIds = useMemo(() => new Set(active.map((t) => t.id)), [active]);
-  const primaryIndex = useMemo(() => {
-    let idx = -1;
-    slots.forEach((t, i) => {
-      if (t) idx = i;
-    });
-    return idx;
-  }, [slots]);
 
   const deckKey = active.map((t) => t.id).join(",");
 
@@ -121,8 +117,12 @@ export function PerformanceBooth({
       setLoading(true);
       setError(null);
       getMixRecommendations(
-        { active_track_ids: active.map((t) => t.id), intent: intent || undefined, limit: 5 },
-        signal
+        {
+          active_track_ids: active.map((t) => t.id),
+          intent: intent || undefined,
+          limit: 5,
+        },
+        signal,
       )
         .then((res) => {
           setRecs(res.recommendations);
@@ -136,7 +136,7 @@ export function PerformanceBooth({
         .finally(() => setLoading(false));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deckKey, intent]
+    [deckKey, intent],
   );
 
   useEffect(() => {
@@ -212,8 +212,10 @@ export function PerformanceBooth({
             async (bytes) => show(await sendSeratoSession(bytes)),
             (e) => {
               if (!cancelled)
-                setLiveError(e instanceof Error ? e.message : "Couldn't read Serato's history.");
-            }
+                setLiveError(
+                  e instanceof Error ? e.message : "Couldn't read Serato's history.",
+                );
+            },
           );
         }
         timer = setInterval(async () => {
@@ -254,7 +256,7 @@ export function PerformanceBooth({
       if (!folder) return;
       if (!folder.sessions) {
         throw new Error(
-          "That folder has no play history. Pick the _Serato_ folder in your Music folder."
+          "That folder has no play history. Pick the _Serato_ folder in your Music folder.",
         );
       }
       await importLibrary(await readDatabase(folder), "serato", folder.libraryName);
@@ -270,67 +272,69 @@ export function PerformanceBooth({
 
   return (
     <div className="booth">
-      <div className="live-bar">
+      <section className="panel live-bar">
         <button
-          className={`live-toggle ${syncOn ? "on" : ""}`}
+          type="button"
+          className={`go ${syncOn ? "on" : ""}`}
           onClick={toggleLive}
           disabled={
-            blocked || connecting || (sourceKind === "serato_browser" && !canReadFolders())
-          }
-          title={
-            blocked
-              ? backendError ?? "Import a library before going live."
-              : undefined
+            blocked ||
+            connecting ||
+            (sourceKind === "serato_browser" && !canReadFolders())
           }
         >
-          <span className="live-dot" />
-          {syncOn ? "LIVE" : connecting ? "Connecting…" : "Go live"}
+          {syncOn ? "Stop" : connecting ? "Connecting…" : "Go live"}
         </button>
+        <div className="inline">
+          <label htmlFor="live-source">with</label>
+          <select
+            id="live-source"
+            className="input"
+            value={sourceKind}
+            disabled={syncOn || connecting}
+            onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
+          >
+            {hosted ? (
+              <>
+                <option value="simulator">a demo</option>
+                <option value="serato_browser">Serato</option>
+              </>
+            ) : (
+              <>
+                <option value="serato">Serato</option>
+                <option value="simulator">a demo</option>
+              </>
+            )}
+            <option value="rekordbox">Rekordbox</option>
+          </select>
+        </div>
         {blocked && (
           <span className="error">
             {backendError ?? "Import a library before going live."}
           </span>
         )}
-        <select
-          className="select live-source"
-          value={sourceKind}
-          disabled={syncOn || connecting}
-          aria-label="Live source"
-          onChange={(e) => setSourceKind(e.target.value as LiveSourceKind)}
-        >
-          {hosted ? (
-            <>
-              <option value="simulator">Demo (auto-DJ)</option>
-              <option value="serato_browser">Serato</option>
-            </>
-          ) : (
-            <>
-              <option value="serato">Serato (live history)</option>
-              <option value="simulator">Simulator (auto-DJ)</option>
-            </>
-          )}
-          <option value="rekordbox">Rekordbox</option>
-        </select>
         {syncOn && liveInfo && (sourceKind !== "rekordbox" || helperConnected) && (
-          <span className="muted">
-            ◉ synced from {liveInfo.source} · {liveInfo.updatedAt}
-            {liveInfo.unmatched > 0
-              ? ` · ${liveInfo.unmatched} not in library`
-              : ""}
+          <span className="soft">
+            Following {liveInfo.source}, last checked {liveInfo.updatedAt}
+            {liveInfo.unmatched > 0 && `. ${liveInfo.unmatched} not in your library`}
           </span>
         )}
         {syncOn && sourceKind === "rekordbox" && !helperConnected && (
-          <span className="muted" role="status">
+          <span className="soft" role="status">
             {helperSilentFor == null
               ? "Waiting for the helper to connect"
               : "The helper stopped reporting. Is it still running?"}
           </span>
         )}
-        {liveError && <span className="error" role="alert">{liveError}</span>}
-      </div>
+        {liveError && (
+          <span className="error" role="alert">
+            {liveError}
+          </span>
+        )}
+      </section>
 
       {sourceKind === "serato_browser" && !seratoFolder && (
-        <p className="connect-note">
+        <p className="note">
           {canReadFolders()
             ? "Press Go live and choose the _Serato_ folder inside your Music folder. Camelot reads your library and follows what you play. It can't change your files, and your music is never uploaded. Keep this tab open while you play."
             : "Serato sync needs Chrome or Edge on the computer you DJ with."}
@@ -338,76 +342,62 @@ export function PerformanceBooth({
       )}
       {sourceKind === "rekordbox" && syncOn && !helperConnected && <RekordboxHelp />}
 
-      <div className="booth-bar">
-        <div>
-          <div className="label">
-            Mix state · {active.length}/{SLOTS} deck{active.length === 1 ? "" : "s"}
-          </div>
-          {anchor && active.length > 0 ? (
-            <div className="mix-target" style={{ marginTop: 2 }}>
-              Mixing toward{" "}
-              <strong>{anchor.bpm ? `${Math.round(anchor.bpm)} BPM` : "—"}</strong>
-              {anchor.camelot ? ` · ${anchor.camelot}` : ""}
-              {anchor.energy ? ` · energy ${anchor.energy}` : ""}
-              {anchor.genre ? ` · ${anchor.genre}` : ""}
-            </div>
-          ) : (
-            <div className="muted" style={{ marginTop: 2 }}>
-              —
-            </div>
-          )}
-        </div>
-        <div className="row" style={{ gap: 8 }}>
-          {active.length > 0 && <IntentSelector value={intent} onChange={setIntent} />}
-          <button
-            className="btn btn-sm"
-            onClick={() => refresh()}
-            disabled={active.length === 0 || loading}
-          >
-            {loading ? "Scoring…" : "Refresh"}
-          </button>
-        </div>
-      </div>
-
-      <div className="deck-rack">
+      <div className="decks">
         {Array.from({ length: SLOTS }).map((_, i) => (
           <Deck
             key={i}
             index={i}
             track={slots[i] ?? null}
-            primary={i === primaryIndex}
-            synced
-            liveStartedAt={liveMeta[i]?.startedAt ?? null}
-            livePlaying={liveMeta[i]?.playing}
+            startedAt={liveMeta[i]?.startedAt ?? null}
+            playing={liveMeta[i]?.playing}
           />
         ))}
       </div>
 
-      {error && <p className="error">{error}</p>}
-
-      <div className="booth-lower">
-        <div className="booth-suggestions">
-          <div
-            className="row"
-            style={{ justifyContent: "space-between", margin: "0 2px 10px" }}
-          >
-            <h2 className="section-title">Next-track suggestions</h2>
-            {refreshedAt && !loading && active.length > 0 && (
-              <span className="muted">updated {refreshedAt}</span>
-            )}
+      <div className="columns even">
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Play next</h2>
+            {active.length > 0 && <IntentSelector value={intent} onChange={setIntent} />}
           </div>
-
-          {active.length === 0 && <div className="empty">—</div>}
-          {active.length > 0 &&
-            recs.map((item) => (
-              <RecommendationCard key={item.track.id} item={item} />
-            ))}
-          {active.length > 0 && !loading && recs.length === 0 && !error && (
-            <div className="empty">No other tracks to suggest.</div>
+          {error && <p className="error">{error}</p>}
+          {active.length === 0 && (
+            <p className="soft">Suggestions show up here once something is playing.</p>
           )}
-        </div>
+          {active.length > 0 && anchor && (
+            <ol
+              className="route"
+              style={{ "--line": keyColor(anchor.camelot).color } as React.CSSProperties}
+            >
+              <li className="stop start">
+                <KeyBullet camelot={anchor.camelot} />
+                <h3>{active.length > 1 ? "Your decks together" : active[0].title}</h3>
+                <p className="who">{facts(anchor)}</p>
+              </li>
+              {recs.map((item) => (
+                <RecommendationCard key={item.track.id} item={item} />
+              ))}
+            </ol>
+          )}
+          {active.length > 0 && !loading && recs.length === 0 && !error && (
+            <p className="soft">No other tracks to suggest.</p>
+          )}
+          {active.length > 0 && (
+            <p className="inline export">
+              <button
+                type="button"
+                className="plain"
+                onClick={() => refresh()}
+                disabled={loading}
+              >
+                {loading ? "Finding…" : "Refresh"}
+              </button>
+              {refreshedAt && <span className="soft">Updated {refreshedAt}</span>}
+            </p>
+          )}
+        </section>
 
-        <BrowserTable tracks={tracks} activeIds={activeIds} readOnly />
+        <BrowserTable tracks={tracks} activeIds={activeIds} />
       </div>
     </div>
   );

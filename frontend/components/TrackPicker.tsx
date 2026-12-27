@@ -2,23 +2,21 @@
 
 import { useMemo, useState } from "react";
 import type { Track } from "@/lib/types";
-import { VinylTrack } from "@/components/VinylTrack";
+import { facts } from "@/lib/facts";
+import { KeyBullet } from "@/components/KeyBullet";
+
+const SHOWN = 60;
 
 export function TrackPicker({
   tracks,
   selectedId,
   onSelect,
-  title = "2 · Now playing",
-  activeIds,
 }: {
   tracks: Track[];
   selectedId: number | null;
   onSelect: (t: Track) => void;
-  title?: string;
-  activeIds?: number[];
 }) {
   const [query, setQuery] = useState("");
-  const active = new Set(activeIds ?? (selectedId !== null ? [selectedId] : []));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -31,28 +29,40 @@ export function TrackPicker({
   }, [tracks, query]);
 
   return (
-    <div className="card">
-      <h2>{title}</h2>
+    <section className="panel">
+      <h2>What&apos;s playing?</h2>
       <input
         className="input"
-        placeholder="Search by title or artist…"
+        placeholder="Search by title or artist"
+        aria-label="Search your tracks"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <div className="vinyl-grid">
-        {filtered.length === 0 && (
-          <p className="muted">No tracks.</p>
-        )}
-        {filtered.slice(0, 60).map((t) => (
-          <VinylTrack
-            key={t.id}
-            track={t}
-            active={active.has(t.id)}
-            onClick={onSelect}
-          />
+      {filtered.length === 0 && <p className="soft">No tracks.</p>}
+      <ul className="picker">
+        {filtered.slice(0, SHOWN).map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              aria-pressed={t.id === selectedId}
+              onClick={() => onSelect(t)}
+            >
+              <KeyBullet camelot={t.camelot} />
+              <span>
+                <b>{t.title}</b>
+                <span className="who">{t.artist ?? "Unknown artist"}</span>
+                <span className="who">{facts(t)}</span>
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+      {filtered.length > SHOWN && (
+        <p className="soft">
+          Showing {SHOWN} of {filtered.length.toLocaleString()}. Search to find the rest.
+        </p>
+      )}
+    </section>
   );
 }

@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Track } from "@/lib/types";
-import { camelotColor } from "@/lib/camelot";
+import { keyColor } from "@/lib/camelot";
 import { Platter } from "@/components/Platter";
-import { Waveform } from "@/components/Waveform";
-
-export const DRAG_TYPE = "text/plain";
 
 const WARN_SECONDS = 30; // highlight when this little time remains
 
@@ -18,135 +15,73 @@ function fmtTime(s: number | null): string {
   return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
+/** One deck in the DJ's software. Read-only: it shows what's loaded there. */
 export function Deck({
   index,
   track,
-  primary = false,
-  synced = false,
-  liveStartedAt = null,
-  livePlaying,
-  onRemove,
-  onDropId,
+  startedAt = null,
+  playing = true,
 }: {
   index: number;
   track: Track | null;
-  primary?: boolean;
-  synced?: boolean;
-  liveStartedAt?: number | null;
-  livePlaying?: boolean;
-  onRemove?: () => void;
-  onDropId?: (id: number) => void;
+  startedAt?: number | null;
+  playing?: boolean;
 }) {
-  const [over, setOver] = useState(false);
-  const [localPlaying, setLocalPlaying] = useState(true);
   const [nowSec, setNowSec] = useState(() => Date.now() / 1000);
-  const color = track ? camelotColor(track.camelot) : undefined;
-  const playing = synced ? livePlaying ?? true : localPlaying;
 
   // Tick once a second while a live start time is known, to drive the countdown.
   useEffect(() => {
-    if (liveStartedAt == null) return;
+    if (startedAt == null) return;
     setNowSec(Date.now() / 1000);
     const id = setInterval(() => setNowSec(Date.now() / 1000), 1000);
     return () => clearInterval(id);
-  }, [liveStartedAt]);
+  }, [startedAt]);
 
-  const remaining =
-    liveStartedAt != null && track?.duration_seconds
-      ? track.duration_seconds - (nowSec - liveStartedAt)
-      : null;
-  const ending = remaining != null && remaining <= WARN_SECONDS;
-
-  function handleDrop(e: React.DragEvent) {
-    if (synced) return;
-    e.preventDefault();
-    setOver(false);
-    const raw = e.dataTransfer.getData(DRAG_TYPE);
-    const id = Number(raw);
-    if (raw && !Number.isNaN(id)) onDropId?.(id);
+  if (!track) {
+    return (
+      <div className="deck empty">
+        <h3>Deck {index + 1}</h3>
+        <p className="soft">Waiting for a track</p>
+      </div>
+    );
   }
+
+  const length = track.duration_seconds;
+  const remaining = startedAt != null && length ? length - (nowSec - startedAt) : null;
+  const ending = remaining != null && remaining <= WARN_SECONDS;
+  const played =
+    remaining != null && length ? Math.min(1, Math.max(0, 1 - remaining / length)) : null;
 
   return (
     <div
-      className={`deck-panel ${primary ? "primary" : ""} ${track ? "" : "empty"} ${
-        over ? "over" : ""
-      } ${ending ? "ending" : ""}`}
-      onDragOver={(e) => {
-        if (synced) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={handleDrop}
+      className={`deck ${playing ? "playing" : ""} ${ending ? "ending" : ""}`}
+      style={{ "--c": keyColor(track.camelot).color } as React.CSSProperties}
     >
       <div className="deck-top">
-        <span className="deck-tag">DECK {index + 1}</span>
-        {track && (
-          <span
-            className="deck-keybadge"
-            style={{ background: color }}
-            title={track.musical_key ?? undefined}
-          >
-            {track.camelot ?? "—"}
-          </span>
-        )}
-        {primary && track && <span className="deck-master">MASTER</span>}
-        {track && ending && playing && (
-          <span className="deck-switch">SWITCH SOON</span>
-        )}
-        {track && !synced && (
-          <button
-            className="deck-x"
-            onClick={onRemove}
-            aria-label={`Eject deck ${index + 1}`}
-          >
-            ⏏
-          </button>
-        )}
+        <h3>Deck {index + 1}</h3>
+        <span className={ending && playing ? "flag" : "soft"}>
+          {ending && playing ? "Switch soon" : playing ? "On air" : "Cued"}
+        </span>
       </div>
-
-      {track ? (
-        <>
-          <div className="deck-body">
-            <Platter track={track} playing={playing} size={118} />
-            <div className="deck-info">
-              <div className="deck-title">{track.title}</div>
-              <div className="deck-artist">{track.artist ?? "Unknown artist"}</div>
-              <div className="deck-readout">
-                <span className="deck-bpm">
-                  {track.bpm ? track.bpm.toFixed(1) : "—"}
-                  <small> BPM</small>
-                </span>
-                {remaining != null ? (
-                  <span className={`deck-time ${ending ? "warn" : ""}`} title="Time left (estimate)">
-                    −{fmtTime(remaining)}
-                  </span>
-                ) : (
-                  <span className="deck-time">{fmtTime(track.duration_seconds)}</span>
-                )}
-              </div>
-              {synced ? (
-                <div className={`deck-status ${playing ? "on" : ""}`}>
-                  {playing ? "◉ On air" : "■ Cued"}
-                </div>
-              ) : (
-                <button
-                  className={`deck-play ${localPlaying ? "on" : ""}`}
-                  onClick={() => setLocalPlaying((p) => !p)}
-                >
-                  {localPlaying ? "❚❚ Playing" : "▶ Paused"}
-                </button>
-              )}
-            </div>
-          </div>
-          <Waveform seed={track.id} bars={60} className="deck-wave" color={color} />
-        </>
-      ) : (
-        <div className="deck-drop">
-          <span className="deck-drop-icon">{synced ? "◌" : "↧"}</span>
-          <span>
-            {synced ? "Waiting for a track…" : `Drop a track onto Deck ${index + 1}`}
-          </span>
+      <div className="deck-body">
+        <Platter track={track} playing={playing} />
+        <div className="deck-info">
+          <b title={track.title}>{track.title}</b>
+          <p className="who">{track.artist ?? "Unknown artist"}</p>
+          <p className="deck-readout">
+            <span className="deck-bpm">{track.bpm ? track.bpm.toFixed(1) : "?"}</span> BPM
+            <span
+              className="deck-time"
+              title={remaining != null ? "Time left (estimate)" : undefined}
+            >
+              {remaining != null ? `${fmtTime(remaining)} left` : fmtTime(length)}
+            </span>
+          </p>
+        </div>
+      </div>
+      {played != null && (
+        <div className="played" aria-hidden="true">
+          <span style={{ width: `${played * 100}%` }} />
         </div>
       )}
     </div>

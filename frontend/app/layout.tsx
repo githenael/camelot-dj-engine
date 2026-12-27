@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/overpass";
 import "./globals.css";
-import { Backdrop } from "@/components/Backdrop";
 
 export const metadata: Metadata = {
-  title: "Camelot · DJ Transition Engine",
+  title: "Camelot: figure out what to play next",
   description:
-    "Discover high-quality song transitions from your DJ library using harmonic mixing, BPM, energy, and genre analysis.",
+    "Finds the tracks in your DJ library that mix best with the one playing, by key, tempo, energy and genre.",
 };
+
+export const viewport: Viewport = { themeColor: "#0f5a3c" };
 
 export default function RootLayout({
   children,
@@ -15,10 +17,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
-        <Backdrop />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

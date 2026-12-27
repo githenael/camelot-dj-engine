@@ -49,26 +49,28 @@ export function ImportPanel({
   }
 
   return (
-    <div className="card">
-      <h2>1 · Import library</h2>
+    <section className="panel">
+      <h2>Add your library</h2>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="stack">
         <input
           className="input"
           type="file"
+          aria-label="Library file"
           accept=".xml,.csv"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         <select
-          className="select"
+          className="input"
+          aria-label="File format"
           value={source}
           onChange={(e) => setSource(e.target.value)}
         >
-          <option value="">Auto-detect format</option>
+          <option value="">Work out the format for me</option>
           <option value="rekordbox">Rekordbox (XML)</option>
           <option value="serato">Serato / MIK (CSV)</option>
         </select>
-        <button className="btn" onClick={handleImport} disabled={!file || busy}>
+        <button className="go" onClick={handleImport} disabled={!file || busy}>
           {busy ? "Importing…" : "Import"}
         </button>
       </div>
@@ -76,8 +78,8 @@ export function ImportPanel({
       {/* Checked after `meta` loads, so it never differs from the server's HTML. */}
       {meta && canReadFolders() && (
         <button
-          className="linkbtn"
-          style={{ marginTop: 14 }}
+          type="button"
+          className="link"
           onClick={handleSeratoFolder}
           disabled={busy}
         >
@@ -86,14 +88,14 @@ export function ImportPanel({
       )}
 
       {meta?.hosted && (
-        <p className="muted">
+        <p className="soft">
           Track details and file paths are uploaded, never your music. Only this
           browser can open them, and they&apos;re deleted after {meta.retention_days} days.
         </p>
       )}
 
-      {summary && <p className="muted" style={{ color: "var(--good)" }}>{summary}</p>}
+      {summary && <p className="done">{summary}</p>}
       {error && <p className="error">{error}</p>}
-    </div>
+    </section>
   );
 }
