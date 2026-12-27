@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getMeta,
   getRecommendations,
@@ -9,10 +9,13 @@ import {
   listTracks,
 } from "@/lib/api";
 import { fetchWithRetry, pickLibraryId } from "@/lib/libraries";
+import { facts } from "@/lib/facts";
+import { keyColor } from "@/lib/camelot";
 import type { Intent, Library, RecommendationItem, ServerMeta, Track } from "@/lib/types";
 import { ImportPanel } from "@/components/ImportPanel";
 import { LibraryManager } from "@/components/LibraryManager";
 import { TrackPicker } from "@/components/TrackPicker";
+import { KeyBullet } from "@/components/KeyBullet";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { IntentSelector } from "@/components/IntentSelector";
 import { ExportPanel } from "@/components/ExportPanel";
@@ -21,6 +24,24 @@ import { SetPlanner } from "@/components/SetPlanner";
 
 const MAX_DECKS = 4;
 type Mode = "library" | "live" | "plan";
+
+const MODES: { value: Mode; tab: string; lede: string }[] = [
+  {
+    value: "library",
+    tab: "Library",
+    lede: "Pick the track that’s playing. Camelot finds what mixes best after it.",
+  },
+  {
+    value: "live",
+    tab: "Live",
+    lede: "Follow along while you play in Serato or Rekordbox, with suggestions for whatever is on your decks.",
+  },
+  {
+    value: "plan",
+    tab: "Set planner",
+    lede: "Say how long the set is and where the energy should go, and get a full tracklist.",
+  },
+];
 
 export default function Home() {
   const [libraries, setLibraries] = useState<Library[]>([]);
@@ -32,18 +53,23 @@ export default function Home() {
   const [intent, setIntent] = useState<Intent | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const answerRef = useRef<HTMLElement>(null);
+
+  // On a phone the answer is below the list, so bring it into view.
+  const pick = useCallback((track: Track) => {
+    setSelected(track);
+    const answer = answerRef.current;
+    if (answer && answer.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      answer.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   // Live-mode deck slots (null = empty). The booth is a read-only mirror: the
   // live-sync layer populates these from "what's playing" in your DJ software.
-  const [slots, setSlots] = useState<(Track | null)[]>(() =>
-    Array(MAX_DECKS).fill(null)
-  );
+  const [slots, setSlots] = useState<(Track | null)[]>(() => Array(MAX_DECKS).fill(null));
 
   // Live sync mirrors "what's playing" wholesale into the deck slots.
-  const syncDecks = useCallback(
-    (next: (Track | null)[]) => setSlots(next),
-    []
-  );
+  const syncDecks = useCallback((next: (Track | null)[]) => setSlots(next), []);
 
   const refreshTracks = useCallback(async () => {
     try {
@@ -67,7 +93,7 @@ export default function Home() {
 
   const liveLibraryId = useMemo(
     () => pickLibraryId(libraries, tracks, "serato"),
-    [libraries, tracks]
+    [libraries, tracks],
   );
 
   // First visit online: start with the sample crate so there's something to try.
@@ -108,126 +134,118 @@ export default function Home() {
     };
   }, [selected, intent]);
 
+  const importing = (
+    <div className="side libraries">
+      <ImportPanel meta={meta} onImported={refreshTracks} />
+      <LibraryManager libraries={libraries} onChanged={refreshTracks} />
+    </div>
+  );
+
   return (
-    <div className={`container mode-${mode}`}>
-      <header className="header">
-        <h1>Camelot · DJ Transition Engine</h1>
-        <div className="tabs" role="tablist">
-          <button
-            role="tab"
-            aria-selected={mode === "library"}
-            className={`tab ${mode === "library" ? "active" : ""}`}
-            onClick={() => setMode("library")}
-          >
-            Library
-          </button>
-          <button
-            role="tab"
-            aria-selected={mode === "live"}
-            className={`tab ${mode === "live" ? "active" : ""}`}
-            onClick={() => setMode("live")}
-          >
-            Live assistant
-          </button>
-          <button
-            role="tab"
-            aria-selected={mode === "plan"}
-            className={`tab ${mode === "plan" ? "active" : ""}`}
-            onClick={() => setMode("plan")}
-          >
-            Set planner
-          </button>
+    <>
+      <header className="sign">
+        <div className="sign-in">
+          <h1 className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              C
+            </span>
+            Camelot
+          </h1>
+          <div className="tabs" role="tablist">
+            {MODES.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                role="tab"
+                aria-selected={mode === m.value}
+                className="tab"
+                onClick={() => setMode(m.value)}
+              >
+                {m.tab}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
-      {mode === "live" ? (
-        <PerformanceBooth
-          slots={slots}
-          tracks={tracks}
-          libraryId={liveLibraryId}
-          backendError={error}
-          hosted={meta?.hosted ?? false}
-          onLibraryChanged={refreshTracks}
-          onSyncDecks={syncDecks}
-        />
-      ) : (
-      <div className="grid">
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <ImportPanel meta={meta} onImported={refreshTracks} />
-          <LibraryManager libraries={libraries} onChanged={refreshTracks} />
-          {mode === "library" && (
-            <TrackPicker
-              tracks={tracks}
-              selectedId={selected?.id ?? null}
-              onSelect={setSelected}
-            />
-          )}
-        </div>
+      <main className="page">
+        <p className="lede">{MODES.find((m) => m.value === mode)?.lede}</p>
 
-        {mode === "plan" ? (
-          <SetPlanner tracks={tracks} libraryId={liveLibraryId} />
-        ) : (
-        <div>
-          <div
-            className="row"
-            style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}
-          >
-            <h2 className="card-title" style={{ color: "var(--text-dim)", fontSize: 16, textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
-              3 · Recommended transitions
-            </h2>
-            {selected && <IntentSelector value={intent} onChange={setIntent} />}
-          </div>
+        {mode === "live" && (
+          <PerformanceBooth
+            slots={slots}
+            tracks={tracks}
+            libraryId={liveLibraryId}
+            backendError={error}
+            hosted={meta?.hosted ?? false}
+            onLibraryChanged={refreshTracks}
+            onSyncDecks={syncDecks}
+          />
+        )}
 
-          {selected && (
-            <div className="now-playing">
-              <div className="label">Now playing</div>
-              <div className="track-title" style={{ fontSize: 18, marginTop: 4 }}>
-                {selected.title}
+        {mode === "plan" && (
+          <SetPlanner libraryId={liveLibraryId}>{importing}</SetPlanner>
+        )}
+
+        {mode === "library" && (
+          <div className="columns">
+            <div className="side">
+              {tracks.length === 0 && importing}
+              <TrackPicker
+                tracks={tracks}
+                selectedId={selected?.id ?? null}
+                onSelect={pick}
+              />
+              {tracks.length > 0 && importing}
+            </div>
+
+            <section className="panel" ref={answerRef}>
+              <div className="panel-head">
+                <h2>Play next</h2>
+                {selected && <IntentSelector value={intent} onChange={setIntent} />}
               </div>
-              <div className="track-meta">
-                <span>{selected.artist ?? "Unknown artist"}</span>
-                {selected.bpm && (
-                  <span className="pill">{Math.round(selected.bpm)} BPM</span>
-                )}
-                {selected.camelot && <span className="pill">{selected.camelot}</span>}
-                {selected.genre && <span className="pill">{selected.genre}</span>}
-                {selected.energy && (
-                  <span className="pill">Energy {selected.energy}</span>
-                )}
-              </div>
-              {selected.comment && (
-                <div className="muted" style={{ marginTop: 6 }}>
-                  “{selected.comment}”
-                </div>
+              {error && <p className="error">{error}</p>}
+              {!selected && !error && (
+                <p className="soft">Pick a track to see what mixes well after it.</p>
               )}
-              {recs.length > 0 && (
+
+              {selected && (
+                <ol
+                  className="route"
+                  style={
+                    { "--line": keyColor(selected.camelot).color } as React.CSSProperties
+                  }
+                >
+                  <li className="stop start">
+                    <KeyBullet
+                      camelot={selected.camelot}
+                      title={selected.musical_key ?? undefined}
+                    />
+                    <h3>{selected.title}</h3>
+                    <p className="who">{selected.artist ?? "Unknown artist"}</p>
+                    <p className="who">{facts(selected)}</p>
+                    {selected.comment && <p className="who">“{selected.comment}”</p>}
+                  </li>
+                  {!loading &&
+                    recs.map((item) => (
+                      <RecommendationCard key={item.track.id} item={item} />
+                    ))}
+                </ol>
+              )}
+              {loading && <p className="soft">Finding what mixes…</p>}
+              {selected && !loading && recs.length === 0 && !error && (
+                <p className="soft">No other tracks to suggest.</p>
+              )}
+              {selected && !loading && recs.length > 0 && (
                 <ExportPanel
                   trackIds={[selected.id, ...recs.map((r) => r.track.id)]}
                   defaultName={`Camelot - ${selected.title}`}
                 />
               )}
-            </div>
-          )}
-
-          {error && <p className="error">{error}</p>}
-          {loading && <p className="muted">Scoring transitions…</p>}
-
-          {!selected && !error && (
-            <div className="empty">Select a track.</div>
-          )}
-
-          {!loading &&
-            recs.map((item) => (
-              <RecommendationCard key={item.track.id} item={item} />
-            ))}
-
-          {selected && !loading && recs.length === 0 && !error && (
-            <div className="empty">No other tracks to suggest.</div>
-          )}
-        </div>
+            </section>
+          </div>
         )}
-      </div>
-      )}
-    </div>
+      </main>
+    </>
   );
 }

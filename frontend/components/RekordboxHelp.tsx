@@ -20,7 +20,7 @@ export function RekordboxHelp() {
   }
 
   return (
-    <div className="card connect-help">
+    <section className="panel help">
       <h2>Connect Rekordbox</h2>
       <p>
         Rekordbox locks its library, so a small helper on your computer reads it and
@@ -39,7 +39,7 @@ export function RekordboxHelp() {
           Run this in Terminal and leave it open while you play:
           <div className="command">
             <code>{command}</code>
-            <button className="btn btn-sm" onClick={copy}>
+            <button type="button" className="plain" onClick={copy}>
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
@@ -50,7 +50,7 @@ export function RekordboxHelp() {
           starts at 60 seconds.
         </li>
       </ol>
-      <p className="muted">The command contains your private workspace key, so don&apos;t share it.</p>
-    </div>
+      <p className="soft">The command contains your private workspace key, so don&apos;t share it.</p>
+    </section>
   );
 }

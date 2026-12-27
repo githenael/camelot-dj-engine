@@ -4,6 +4,8 @@ import { useState } from "react";
 import { deleteLibrary } from "@/lib/api";
 import type { Library } from "@/lib/types";
 
+const SOURCES: Record<string, string> = { rekordbox: "Rekordbox", serato: "Serato" };
+
 export function LibraryManager({
   libraries,
   onChanged,
@@ -36,22 +38,22 @@ export function LibraryManager({
   if (libraries.length === 0) return null;
 
   return (
-    <div className="card">
-      <h2>Libraries</h2>
+    <section className="panel">
+      <h2>Your libraries</h2>
       {error && <p className="error">{error}</p>}
-      <ul className="lib-list">
+      <ul className="libs">
         {libraries.map((lib) => (
-          <li key={lib.id} className="lib-row">
-            <div className="lib-info">
-              <span className="lib-name" title={lib.name}>
-                {lib.name}
-              </span>
-              <span className="muted">
-                {lib.source} · {lib.track_count} tracks
+          <li key={lib.id}>
+            <div>
+              <b title={lib.name}>{lib.name}</b>
+              <span className="who">
+                {lib.track_count.toLocaleString()} tracks from {SOURCES[lib.source] ?? lib.source}
               </span>
             </div>
             <button
-              className="linkbtn lib-del"
+              type="button"
+              className="link"
+              aria-label={`Delete ${lib.name}`}
               onClick={() => handleDelete(lib)}
               disabled={busyId === lib.id}
             >
@@ -60,6 +62,6 @@ export function LibraryManager({
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

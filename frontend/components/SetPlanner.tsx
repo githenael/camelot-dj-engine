@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { planSet } from "@/lib/api";
-import type { EnergyCurve, SetPlanResponse, Track } from "@/lib/types";
+import type { EnergyCurve, SetPlanResponse } from "@/lib/types";
+import { facts } from "@/lib/facts";
+import { keyColor } from "@/lib/camelot";
+import { KeyBullet } from "@/components/KeyBullet";
 import { ExportPanel } from "@/components/ExportPanel";
 
 const CURVES: { value: EnergyCurve; label: string }[] = [
-  { value: "build", label: "Build (ramp up)" },
-  { value: "peak", label: "Peak time (rise & fall)" },
-  { value: "wave", label: "Wave (ebb & flow)" },
-  { value: "cooldown", label: "Cool down (wind down)" },
-  { value: "steady", label: "Steady (hold the vibe)" },
+  { value: "build", label: "Build up" },
+  { value: "peak", label: "Rise, then come down" },
+  { value: "wave", label: "Up and down in waves" },
+  { value: "cooldown", label: "Wind down" },
+  { value: "steady", label: "Hold steady" },
 ];
 
 // Vibe presets are BPM-range shortcuts: library genre tags are unreliable, so
@@ -31,13 +34,12 @@ const PRESETS: Preset[] = [
 ];
 
 export function SetPlanner({
-  tracks,
   libraryId,
+  children,
 }: {
-  tracks: Track[];
   libraryId: number | null;
+  children: ReactNode; // the library panels, under the form
 }) {
-
   const [preset, setPreset] = useState("any");
   const [minBpm, setMinBpm] = useState<string>("");
   const [maxBpm, setMaxBpm] = useState<string>("");
@@ -80,7 +82,7 @@ export function SetPlanner({
           max_bpm: Number.isFinite(max) ? max : undefined,
           duration_minutes: duration,
           curve,
-        })
+        }),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not plan the set.");
@@ -89,169 +91,163 @@ export function SetPlanner({
     }
   }
 
-  if (libraryId === null) {
-    return (
-      <div>
-        <h2 className="section-title">Set planner</h2>
-        <div className="empty">Import a library to plan a set.</div>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <h2 className="section-title">Set planner</h2>
-
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="plan-form">
-          <label className="field">
-            <span className="muted">Vibe</span>
-            <select
-              className="select"
-              value={preset}
-              onChange={(e) => applyPreset(e.target.value)}
-            >
-              <option value="any">Any tempo</option>
-              {PRESETS.map((p) => (
-                <option key={p.key} value={p.key}>
-                  {p.label} ({p.min}–{p.max})
-                </option>
-              ))}
-              {preset === "custom" && <option value="custom">Custom range</option>}
-            </select>
-          </label>
-          <label className="field">
-            <span className="muted">Min BPM</span>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              max={400}
-              placeholder="any"
-              value={minBpm}
-              onChange={(e) => editRange("min", e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="muted">Max BPM</span>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              max={400}
-              placeholder="any"
-              value={maxBpm}
-              onChange={(e) => editRange("max", e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="muted">Duration (min)</span>
-            <input
-              className="input"
-              type="number"
-              min={5}
-              max={600}
-              value={duration}
-              onChange={(e) => setDuration(Number(e.target.value))}
-            />
-          </label>
-          <label className="field">
-            <span className="muted">Energy curve</span>
-            <select
-              className="select"
-              value={curve}
-              onChange={(e) => setCurve(e.target.value as EnergyCurve)}
-            >
-              {CURVES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <button
-          className="btn"
-          style={{ marginTop: 14 }}
-          onClick={handlePlan}
-          disabled={loading}
-        >
-          {loading ? "Planning…" : "Plan set"}
-        </button>
+    <div className="columns">
+      <div className="side">
+        <section className="panel">
+          <h2>Plan a set</h2>
+          <div className="fields">
+            <label>
+              Vibe
+              <select
+                className="input"
+                value={preset}
+                onChange={(e) => applyPreset(e.target.value)}
+              >
+                <option value="any">Any tempo</option>
+                {PRESETS.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label} ({p.min} to {p.max} BPM)
+                  </option>
+                ))}
+                {preset === "custom" && <option value="custom">My own range</option>}
+              </select>
+            </label>
+            <label>
+              Energy
+              <select
+                className="input"
+                value={curve}
+                onChange={(e) => setCurve(e.target.value as EnergyCurve)}
+              >
+                {CURVES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Slowest BPM
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={400}
+                placeholder="Any"
+                value={minBpm}
+                onChange={(e) => editRange("min", e.target.value)}
+              />
+            </label>
+            <label>
+              Fastest BPM
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={400}
+                placeholder="Any"
+                value={maxBpm}
+                onChange={(e) => editRange("max", e.target.value)}
+              />
+            </label>
+            <label>
+              Minutes
+              <input
+                className="input"
+                type="number"
+                min={5}
+                max={600}
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            className="go"
+            onClick={handlePlan}
+            disabled={loading || libraryId === null}
+          >
+            {loading ? "Planning…" : "Plan the set"}
+          </button>
+          {error && <p className="error">{error}</p>}
+        </section>
+        {children}
       </div>
 
-      {error && <p className="error">{error}</p>}
-
-      {plan && <PlanResult plan={plan} />}
+      {plan ? (
+        <PlanResult plan={plan} />
+      ) : (
+        <section className="panel">
+          <h2>Your set</h2>
+          <p className="soft">
+            {libraryId === null
+              ? "Add a library first."
+              : "Plan a set and it shows up here, track by track."}
+          </p>
+        </section>
+      )}
     </div>
   );
 }
 
+/** The set as one line, with a stop for every track. */
 function PlanResult({ plan }: { plan: SetPlanResponse }) {
   return (
-    <div style={{ marginTop: 18 }}>
-      <div className="mixstate">
-        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <div className="label">
-            {plan.track_count} tracks · ~{plan.estimated_minutes} min ·{" "}
-            {plan.curve} curve
-          </div>
-          <span className="muted">flow score {Math.round(plan.score * 100)}</span>
-        </div>
-        <EnergyChart plan={plan} />
-        <ExportPanel
-          trackIds={plan.steps.map((s) => s.track.id)}
-          defaultName={`Camelot Set - ${plan.curve}`}
-        />
+    <section className="panel">
+      <div className="panel-head">
+        <h2>
+          {plan.track_count} tracks, about {Math.round(plan.estimated_minutes)} minutes
+        </h2>
+        <p className="score">
+          <b>{Math.round(plan.score * 100)}</b> flow
+        </p>
       </div>
 
-      <ol className="setlist">
+      <div className="energy" role="img" aria-label="Energy across the set">
+        {plan.steps.map((s) => (
+          <span
+            key={s.track.id}
+            style={{
+              height: `${(s.target_energy / 10) * 100}%`,
+              background: keyColor(s.track.camelot).color,
+            }}
+          />
+        ))}
+      </div>
+
+      <ol className="route set">
         {plan.steps.map((step) => (
-          <li key={step.track.id} className="setstep">
-            <div className="setstep-no">{step.position}</div>
-            <div className="setstep-body">
-              <div className="track-title" style={{ fontSize: 14 }}>
-                {step.track.title}
-              </div>
-              <div className="track-meta">
-                <span>{step.track.artist ?? "Unknown artist"}</span>
-                {step.track.bpm && (
-                  <span className="pill">{Math.round(step.track.bpm)} BPM</span>
-                )}
-                {step.track.camelot && <span className="pill">{step.track.camelot}</span>}
-                {step.track.genre && <span className="pill">{step.track.genre}</span>}
-                <span className="pill">
-                  E{step.track.energy ?? "?"} · target {step.target_energy}
-                </span>
-              </div>
-              {step.transition && (
-                <div className="muted setstep-reason">
-                  ▸ {step.transition.reasons[0]}{" "}
-                  <span style={{ opacity: 0.7 }}>
-                    ({step.transition.confidence}% transition)
-                  </span>
-                </div>
-              )}
-            </div>
+          <li
+            key={step.track.id}
+            className="stop"
+            style={
+              { "--line": keyColor(step.track.camelot).color } as React.CSSProperties
+            }
+          >
+            <KeyBullet
+              camelot={step.track.camelot}
+              title={step.track.musical_key ?? undefined}
+            />
+            {step.transition && (
+              <p className="via">
+                {step.transition.reasons[0]} {step.transition.confidence} confidence.
+              </p>
+            )}
+            <h3>
+              {step.position}. {step.track.title}
+            </h3>
+            <p className="who">{step.track.artist ?? "Unknown artist"}</p>
+            <p className="who">{facts(step.track)}</p>
           </li>
         ))}
       </ol>
-    </div>
-  );
-}
 
-function EnergyChart({ plan }: { plan: SetPlanResponse }) {
-  const max = 10;
-  return (
-    <div className="energy-chart" title="Target energy across the set">
-      {plan.steps.map((s) => (
-        <div className="energy-col" key={s.track.id}>
-          <div
-            className="energy-bar"
-            style={{ height: `${(s.target_energy / max) * 100}%` }}
-          />
-        </div>
-      ))}
-    </div>
+      <ExportPanel
+        trackIds={plan.steps.map((s) => s.track.id)}
+        defaultName={`Camelot Set - ${plan.curve}`}
+      />
+    </section>
   );
 }

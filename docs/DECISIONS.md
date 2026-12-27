@@ -3,6 +3,17 @@
 > Append-only record of meaningful architectural/product decisions.
 > Newest first. Format: date - decision - rationale - status.
 
+## 2026-12-26 - UI: a flat transit map instead of glass
+- Decision: Replace the glass panels, aurora, gradients and glows with solid
+  colors, one typeface and thick lines, matching Drake Number. Keys are line
+  bullets, suggestions branch off the playing track, a set is one line.
+- Decision: Library is a list instead of a grid of records, so more tracks fit
+  and titles are readable. Records stay on the live decks.
+- Decision: Remove the placeholder waveforms (they were random shapes) and the
+  leftover drag-to-deck code, which nothing used since the booth became a mirror.
+- Rationale: The old look was generic and hard to read.
+- Status: adopted.
+
 ## 2026-12-26 - Online version with live sync
 - Decision: Host the same app behind `HOSTED=true` rather than fork a demo. Each browser
   gets a private workspace keyed by a random id sent as a header, enforced in
@@ -155,7 +166,7 @@
 - Rationale: A DJ-native, premium feel that differentiates from generic
   dashboards. Pure CSS + one SVG filter; no new deps; degrades gracefully and
   honors reduced-motion.
-- Status: adopted (first pass). Live-deck platters + drag-to-deck deferred.
+- Status: replaced on 2026-12-26.
 
 ## 2026-06-03 - Set planner: beam search reusing the transition scorer (Phase 3)
 - Decision: Plan a set with a small beam search (`core/planning/planner.py`).

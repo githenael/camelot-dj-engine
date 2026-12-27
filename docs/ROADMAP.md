@@ -125,13 +125,10 @@ fallback. Full runbook: [`desktop-packaging.md`](desktop-packaging.md).
 ---
 
 ## Cross-cutting track: UI/UX & design  [~]
-DJ-native aesthetic. Spec in [`DESIGN.md`](DESIGN.md).
-- [x] Apple "Liquid Glass" material (blur + SVG refraction + edge light +
-  specular), with graceful fallback; animated aurora backdrop
-- [x] Tracks as **vinyl records** (grooves, key-colored label, key+BPM center,
-  hover spin, selected glow) in a responsive grid
-- [x] Camelot **color-wheel** key coding (`lib/camelot.ts`)
-- [x] Distinct **Library / Live / Planner** moods (accent gradients)
+Design in [`DESIGN.md`](DESIGN.md).
+- [x] Flat transit-map look, replacing the first "Liquid Glass" version
+- [x] Keys as colored line bullets (`KeyBullet`, `lib/camelot.ts`)
+- [x] Suggestions as branches, planned sets as one line
 - [x] Reduced-motion support
 - [x] **Performance booth** (Live mode): Rekordbox/Serato-style 4-deck rack with
   spinning **platters** (jog wheels), faux **waveforms**, BPM/key/time readouts,

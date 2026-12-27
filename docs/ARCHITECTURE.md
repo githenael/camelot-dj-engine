@@ -102,19 +102,17 @@ and `Intent` profiles, producing a 0–100 confidence plus ranked reasons.
 active-deck tracks from candidates, then reuses the same scorers.
 
 ### Frontend modes
-The UI has three modes (design language in [`DESIGN.md`](DESIGN.md): Liquid Glass
-+ vinyl). **Library** is the single-track flow (`GET /recommendations/{id}`) shown
-as a vinyl-record grid. **Live assistant** is a Rekordbox/Serato-style
-**performance booth** (`PerformanceBooth.tsx`): a 4-slot deck rack of `Deck.tsx`
-(spinning `Platter.tsx` jog wheels, `Waveform.tsx` strips, BPM/key/time) fed by a
-`BrowserTable.tsx` collection via **drag-to-deck** (HTML5 DnD) or click-to-load.
-The decks form a client-side `MixState` (fixed slots, last = MASTER/primary) and
-call `POST /recommendations/mix`, re-scoring whenever decks/intent change. A
+The UI has three modes (design in [`DESIGN.md`](DESIGN.md)). **Library** is the
+single-track flow (`GET /recommendations/{id}`): pick from a list, and the
+suggestions branch off it. **Live** (`PerformanceBooth.tsx`) mirrors four decks
+(`Deck.tsx`, `Platter.tsx`) from the DJ's software, next to the collection
+(`BrowserTable.tsx`). The decks form a client-side `MixState` and call
+`POST /recommendations/mix`, re-scoring whenever decks or intent change. The
 **Live-sync** toggle starts a backend session (`POST /live/start`) and polls
 `GET /live/state` (~2.5s), mirroring "what's playing" into the same deck slots —
 so live recommendations follow automatically. **Set planner**
 (`SetPlanner.tsx`) calls `POST /sets/plan`
-and renders the sequence, per-step transitions, an energy-curve chart, and export.
+and draws the set as one line of stops, with an energy chart and export.
 
 ## 7. Local-first & integrations
 
